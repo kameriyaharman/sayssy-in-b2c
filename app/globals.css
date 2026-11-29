@@ -327,6 +327,7 @@ select.sel{height:44px;border:1.5px solid var(--ln);border-radius:12px;padding:0
  .cats{grid-template-columns:repeat(3,1fr)}
  .three{grid-template-columns:1fr 1fr}.three>div:last-child{grid-column:1/-1}
 }
+@media (max-width:1100px){.hdr .in>.sbox{display:none}.hdr .in{padding:0 28px}}
 @media (max-width:900px){
  .wrap{padding:0 16px}
  .hdr .in{height:64px;padding:0 16px;gap:12px}
