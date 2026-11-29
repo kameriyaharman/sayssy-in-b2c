@@ -4,6 +4,8 @@ catalogue captions, labels) with EasyOCR, removes it with OpenCV inpainting, and
 the cleaned photos back. Originals are kept by the web app so admin can restore them.
 """
 import io, os, re, sys, time
+import torch
+torch.set_num_threads(max(1, os.cpu_count() or 1))
 import cv2, numpy as np, requests, easyocr
 
 BASE = os.environ['WEB_URL'].rstrip('/')
@@ -13,18 +15,63 @@ reader = easyocr.Reader(['en'], gpu=False, verbose=False)
 print('[cleaner] model loaded', flush=True)
 
 
-def detect(im):
+def _ocr(img, mag, canvas, ox=0, oy=0, scale=1.0, minc=0.3):
     out = []
-    for mag, minc in ((1.0, 0.3), (2.2, 0.45)):
-        for (pts, txt, conf) in reader.readtext(im, text_threshold=0.45, low_text=0.3, link_threshold=0.3, mag_ratio=mag, width_ths=0.7):
-            t = txt.strip()
-            alnum = len(re.findall(r'[A-Za-z0-9]', t))
-            if alnum < 2 or conf < minc:
-                continue
-            if alnum / max(1, len(t.replace(' ', ''))) < 0.7:
-                continue
-            out.append(cv2.boundingRect(np.array(pts, np.int32)))
+    for (pts, txt, conf) in reader.readtext(img, text_threshold=0.45, low_text=0.3, link_threshold=0.3, mag_ratio=mag, width_ths=0.7, canvas_size=canvas):
+        t = txt.strip()
+        alnum = len(re.findall(r'[A-Za-z0-9]', t))
+        if alnum < 2 or conf < minc:
+            continue
+        if alnum / max(1, len(t.replace(' ', ''))) < 0.7:
+            continue
+        x, y, w, h = cv2.boundingRect(np.array(pts, np.int32))
+        out.append((int(x / scale) + ox, int(y / scale) + oy, int(w / scale), int(h / scale)))
     return out
+
+
+def find_labels(im):
+    """Classic CV: small white/solid rectangular tags holding dark text (design-number labels)."""
+    Hh, W = im.shape[:2]
+    hsv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV)
+    white = ((hsv[..., 2] > 228) & (hsv[..., 1] < 32)).astype(np.uint8) * 255
+    white = cv2.morphologyEx(white, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    cnts, _ = cv2.findContours(white, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    gray = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
+    out = []
+    for c in cnts:
+        x, y, w, h = cv2.boundingRect(c)
+        if not (0.025 * W <= w <= 0.35 * W and 0.008 * Hh <= h <= 0.07 * Hh):
+            continue
+        if not (1.8 <= w / h <= 9):
+            continue
+        if not (y < 0.3 * Hh or y + h > 0.85 * Hh):
+            continue
+        if cv2.contourArea(c) / (w * h) < 0.5:
+            continue
+        inner = gray[y + 2:y + h - 2, x + 2:x + w - 2]
+        if inner.size == 0:
+            continue
+        dark = (inner < 140).mean()
+        if 0.04 <= dark <= 0.5:
+            out.append((x, y, w, h))
+    return out
+
+
+def detect(im):
+    Hh, W = im.shape[:2]
+    scale = min(1.0, 960 / max(Hh, W))
+    small = cv2.resize(im, (int(W * scale), int(Hh * scale)), interpolation=cv2.INTER_AREA) if scale < 1 else im
+    out = []
+    for (pts, txt, conf) in reader.readtext(small, text_threshold=0.45, low_text=0.3, link_threshold=0.3, mag_ratio=1.3, width_ths=0.7, canvas_size=1400):
+        t = txt.strip()
+        alnum = len(re.findall(r'[A-Za-z0-9]', t))
+        if alnum < 2 or conf < 0.3:
+            continue
+        if alnum / max(1, len(t.replace(' ', ''))) < 0.7:
+            continue
+        x, y, w, h = cv2.boundingRect(np.array(pts, np.int32))
+        out.append((int(x / scale), int(y / scale), int(w / scale), int(h / scale)))
+    return out + find_labels(im)
 
 
 def grow_label(im, mask, x, y, w, h):
@@ -55,8 +102,10 @@ def grow_label(im, mask, x, y, w, h):
 def clean(im):
     Hh, W = im.shape[:2]
     touched = False
-    for _ in range(2):
+    for rnd in range(2):
         boxes = detect(im)
+        if rnd == 1 and not boxes:
+            break
         if not boxes:
             break
         mask = np.zeros((Hh, W), np.uint8)
