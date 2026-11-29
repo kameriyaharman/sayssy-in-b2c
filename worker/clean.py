@@ -136,8 +136,8 @@ def main():
             print('[cleaner] queue error', e, flush=True); time.sleep(30); continue
         items = q.get('items', [])
         if not items:
-            print(f'[cleaner] ALL DONE ({done} items processed). Sleeping.', flush=True)
-            time.sleep(3600); continue
+            print(f'[cleaner] ALL DONE ({done} items processed). Exiting — redeploy this service to clean newly added photos.', flush=True)
+            sys.exit(0)
         for it in items:
             files = {}
             for i, url in enumerate(it['images']):
