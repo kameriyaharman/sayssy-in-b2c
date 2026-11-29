@@ -128,6 +128,13 @@ export default function ProductForm({ id }) {
                 <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => addImages(e.target.files)} />
               </label>
             </div>
+            {p.originalImages?.length > 0 && (
+              <div className="fl" style={{ marginTop: 12, background: '#f6f3f9', padding: 10, borderRadius: 12 }}>
+                <span style={{ fontSize: 13 }}>Text was removed automatically from these photos.</span>
+                <button type="button" className="ab sm" onClick={() => setP({ ...p, images: [...p.originalImages] })}>↺ Restore original photos</button>
+                <span style={{ fontSize: 12, color: '#8a8398' }}>(then Save)</span>
+              </div>
+            )}
             {p.images.length > 0 && p.images.length < 5 && (
               <button type="button" className="ab sm" style={{ marginTop: 12 }} disabled={upl} onClick={autoShots}>✨ Make 3 detail photos from the first photo</button>
             )}
