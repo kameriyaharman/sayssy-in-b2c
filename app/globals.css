@@ -26,7 +26,7 @@ small.k,.k{display:block;font-size:12px;font-weight:700;letter-spacing:.16em;col
 @keyframes tick{to{transform:translateX(-50%)}}
 .hdr{background:#fff;border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:50}
 .hdr .in{height:88px;display:flex;align-items:center;gap:40px;max-width:1440px;margin:0 auto;padding:0 56px}
-.hdr .lg img{height:60px;width:auto}
+.hdr .lg{flex:none}.hdr .lg img{height:60px;width:auto;max-width:none}
 .hdr nav{display:flex;gap:28px;font-size:15px;font-weight:600;color:#3a2d48}
 .hdr nav>a,.hdr nav>.dd>span{display:flex;align-items:center;gap:6px;padding:30px 0;white-space:nowrap;border-bottom:2.5px solid transparent}
 .hdr nav>a:hover,.hdr nav .dd:hover>span{color:var(--pu);border-color:var(--or)}
@@ -321,7 +321,7 @@ select.sel{height:44px;border:1.5px solid var(--ln);border-radius:12px;padding:0
 
 /* ---------- RESPONSIVE ---------- */
 @media (max-width:1200px){
- .hdr nav{gap:18px;font-size:14px}.sbox{width:220px}
+ .hdr nav{gap:16px;font-size:14px}.hdr .in{gap:22px}.sbox{width:190px;flex:0 1 190px}
  .hero h1{font-size:72px}.hero .in{grid-template-columns:520px 1fr}
  .hv{transform:scale(.85);transform-origin:left center}
  .cats{grid-template-columns:repeat(3,1fr)}
