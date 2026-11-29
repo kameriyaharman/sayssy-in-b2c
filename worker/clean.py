@@ -5,12 +5,13 @@ the cleaned photos back. Originals are kept by the web app so admin can restore 
 """
 import io, os, re, sys, time
 import torch
-torch.set_num_threads(max(1, os.cpu_count() or 1))
+torch.set_num_threads(int(os.environ.get('THREADS', '6')))
 import cv2, numpy as np, requests, easyocr
 
 BASE = os.environ['WEB_URL'].rstrip('/')
 TOKEN = os.environ['INTERNAL_TOKEN']
 H = {'x-internal-token': TOKEN}
+cv2.setNumThreads(2)
 reader = easyocr.Reader(['en'], gpu=False, verbose=False)
 print('[cleaner] model loaded', flush=True)
 

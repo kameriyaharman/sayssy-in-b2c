@@ -4,6 +4,7 @@ RUN pip install --no-cache-dir torch torchvision --index-url https://download.py
 RUN pip install --no-cache-dir easyocr opencv-python-headless requests
 # Pre-download EasyOCR models at build time
 RUN python -c "import easyocr; easyocr.Reader(['en'], gpu=False, verbose=False)"
+ENV OMP_NUM_THREADS=6 MKL_NUM_THREADS=6 THREADS=6
 WORKDIR /app
 COPY clean.py .
 CMD ["python", "-u", "clean.py"]
