@@ -357,7 +357,7 @@ select.sel{height:44px;border:1.5px solid var(--ln);border-radius:12px;padding:0
  .marq{height:44px}.marq .tr{font-size:13px}
  .sec{padding:44px 0}
  .sh{margin-bottom:20px}.sh h2,.h2{font-size:28px}.sh a.more{font-size:13px}
- .cats{display:flex;overflow-x:auto;gap:14px;scrollbar-width:none}
+ .cats{display:flex;overflow-x:auto;gap:14px;scrollbar-width:none;padding:10px 6px 4px}
  .cats .cat{flex:none;width:82px}
  .cats .ci{aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 2.5px #fff,0 0 0 4.5px var(--or)}
  .cats h3{font-size:12px;margin-top:10px}.cats span{display:none}
@@ -499,7 +499,7 @@ select.sel{height:44px;border:1.5px solid var(--ln);border-radius:12px;padding:0
 .cs-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
 .cs-hd h2{font-size:22px;font-weight:800;color:var(--pu);letter-spacing:-.02em}
 .cs-hd .more{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--or)}
-.catstrip .cats{display:flex;justify-content:space-between;gap:18px;overflow-x:auto;scrollbar-width:none}
+.catstrip .cats{display:flex;justify-content:space-between;gap:18px;overflow-x:auto;scrollbar-width:none;padding:12px 8px 4px;margin:-12px -8px 0}
 .catstrip .cat{flex:1 0 110px;max-width:160px}
 .catstrip .ci{width:min(128px,100%);aspect-ratio:1;margin:0 auto;border-radius:50%;background-position:center 15%;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--or)}
 .catstrip .cat h3{font-size:15px;margin-top:12px}
