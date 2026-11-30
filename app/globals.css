@@ -515,7 +515,7 @@ select.sel{height:44px;border:1.5px solid var(--ln);border-radius:12px;padding:0
  .hero .cta{margin-top:calc(var(--H)*.055)}
  .hero .btn{height:calc(var(--H)*.085);min-height:44px;max-height:56px}
  .chips{margin-top:calc(var(--H)*.045);font-size:13px}
- .hv{transform:none;height:100%}
+ .hv{transform:translateX(calc(var(--H)*-.16));height:100%}
  .hv .c1{left:0;top:calc(var(--H)*.24);width:calc(var(--H)*.37);height:calc(var(--H)*.58)}
  .hv .c3{left:calc(var(--H)*.84);top:calc(var(--H)*.24);width:calc(var(--H)*.37);height:calc(var(--H)*.58)}
  .hv .c2{left:calc(var(--H)*.33);top:calc(var(--H)*.08);width:calc(var(--H)*.54);height:calc(var(--H)*.84);border-width:6px}
