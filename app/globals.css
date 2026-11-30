@@ -43,6 +43,7 @@ small.k,.k{display:block;font-size:12px;font-weight:700;letter-spacing:.16em;col
 .icons a{position:relative;display:block;color:var(--pu)}
 .icons em{position:absolute;top:-7px;right:-9px;background:var(--or);color:#fff;font-style:normal;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px}
 .burger{display:none}
+.hdr .msearch{display:none}
 .mnav{display:none}
 
 /* hero */
