@@ -73,14 +73,10 @@ export default async function Home() {
         </div>
       </section>
 
-      {facets.fabrics.length > 0 && (
-        <div className="marq"><div className="tr">{[...facets.fabrics, ...facets.fabrics, ...facets.fabrics].slice(0, 24).map((f, i) => (<span key={i}>{f.name.toUpperCase()} <b>✦</b></span>))}</div></div>
-      )}
-
-      {/* CATEGORIES */}
-      <section className="sec">
+      {/* CATEGORIES — compact strip so it shows in the first screen */}
+      <section className="catstrip">
         <div className="wrap">
-          <div className="sh"><div><small className="k">Browse by category</small><h2>Shop by Category</h2></div><Link className="more" href="/shop">View all designs <Arrow /></Link></div>
+          <div className="cs-hd"><h2>Shop by Category</h2><Link className="more" href="/shop">View all designs <Arrow /></Link></div>
           <div className="cats">
             {cats.map((c) => (
               <Link key={c.slug} href={`/c/${c.slug}`} className="cat">
@@ -91,6 +87,10 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {facets.fabrics.length > 0 && (
+        <div className="marq"><div className="tr">{[...facets.fabrics, ...facets.fabrics, ...facets.fabrics].slice(0, 24).map((f, i) => (<span key={i}>{f.name.toUpperCase()} <b>✦</b></span>))}</div></div>
+      )}
 
       {/* TRENDING */}
       {trending.length > 0 && (
