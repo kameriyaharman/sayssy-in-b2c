@@ -5,7 +5,7 @@ import { Heart } from './Icons';
 import { inr, offPct } from '@/lib/format';
 
 export default function ProductCard({ p, badge }) {
-  const { wish, toggleWish } = useStore();
+  const { wish, toggleWish, setQuick } = useStore();
   const off = offPct(p.price, p.mrp);
   const fav = wish.some((w) => w.slug === p.slug);
   const out = p.inStock === false || (p.trackStock && !(p.sizes || []).some((s) => s.stock > 0));
@@ -26,6 +26,18 @@ export default function ProductCard({ p, badge }) {
         >
           <Heart size={16} w={2} />
         </button>
+        {!out && (
+          <button
+            className="qadd"
+            onClick={(e) => {
+              e.preventDefault();
+              setQuick(p.slug);
+            }}
+          >
+            <span className="d">Quick add</span>
+            <span className="m">+</span>
+          </button>
+        )}
       </div>
       <h4>{p.name}</h4>
       <div className="pr">

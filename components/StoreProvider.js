@@ -1,10 +1,13 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
+import CartDrawer from './CartDrawer';
+import QuickView from './QuickView';
 
 const Ctx = createContext(null);
 const CART = 'sayssy_cart_v1';
 const WISH = 'sayssy_wish_v1';
+const SEEN = 'sayssy_seen_v1';
 
 function load(key) {
   try {
@@ -19,10 +22,14 @@ export function StoreProvider({ children }) {
   const [wish, setWish] = useState([]);
   const [ready, setReady] = useState(false);
   const [toast, setToast] = useState(null);
+  const [drawer, setDrawer] = useState(false);
+  const [quick, setQuick] = useState(null);
+  const [seen, setSeen] = useState([]);
 
   useEffect(() => {
     setCart(load(CART));
     setWish(load(WISH));
+    setSeen(load(SEEN));
     setReady(true);
   }, []);
   useEffect(() => {
@@ -47,7 +54,8 @@ export function StoreProvider({ children }) {
       }
       return [...c, { ...item, qty: item.qty || 1 }];
     });
-    setToast({ text: `Added to bag: ${item.name}${item.size ? ' (' + item.size + ')' : ''}`, link: '/cart', linkText: 'View bag' });
+    setQuick(null);
+    setDrawer(true);
   }, []);
   const setQty = useCallback((productId, size, qty) => setCart((c) => c.map((x) => (x.productId === productId && x.size === size ? { ...x, qty: Math.max(1, Math.min(10, qty)) } : x))), []);
   const remove = useCallback((productId, size) => setCart((c) => c.filter((x) => !(x.productId === productId && x.size === size))), []);
@@ -60,10 +68,23 @@ export function StoreProvider({ children }) {
     });
   }, []);
 
+  const addSeen = useCallback((p) => {
+    setSeen((list) => {
+      const n = [p, ...list.filter((x) => x.slug !== p.slug)].slice(0, 12);
+      try { localStorage.setItem(SEEN, JSON.stringify(n)); } catch {}
+      return n;
+    });
+  }, []);
+  useEffect(() => {
+    document.body.style.overflow = drawer || quick ? 'hidden' : '';
+  }, [drawer, quick]);
+
   const count = cart.reduce((s, x) => s + x.qty, 0);
   return (
-    <Ctx.Provider value={{ cart, wish, ready, count, addToCart, setQty, remove, clearCart, toggleWish, setToast }}>
+    <Ctx.Provider value={{ cart, wish, ready, count, addToCart, setQty, remove, clearCart, toggleWish, setToast, drawer, setDrawer, quick, setQuick, seen, addSeen }}>
       {children}
+      <CartDrawer />
+      {quick && <QuickView slug={quick} />}
       {toast && (
         <div className="toast">
           <span>{toast.text}</span>

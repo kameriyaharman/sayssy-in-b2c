@@ -1,5 +1,8 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import ProductCard from './ProductCard';
+import { inr } from '@/lib/format';
 import { useRouter } from 'next/navigation';
 import { useStore } from './StoreProvider';
 import { Heart, WhatsApp } from './Icons';
@@ -9,11 +12,14 @@ const sizeOk = (p, s) => p.inStock !== false && (!p.trackStock || s.stock > 0);
 
 export default function ProductBuy({ p, part, whatsapp }) {
   if (part === 'gallery') return <Gallery p={p} />;
+  if (part === 'seen') return <RecentlyViewed p={p} />;
   return <Buy p={p} whatsapp={whatsapp} />;
 }
 
 function Gallery({ p }) {
   const [i, setI] = useState(0);
+  const [zoom, setZoom] = useState(false);
+  const [pos, setPos] = useState('50% 50%');
   const imgs = p.images?.length ? p.images : [''];
   return (
     <div className="gal">
@@ -24,13 +30,47 @@ function Gallery({ p }) {
           </button>
         ))}
       </div>
-      <div className="gmain">{imgs[i] && <img src={imgs[i]} alt={p.name} />}</div>
+      <div
+        className={`gmain ${zoom ? 'zoom' : ''}`}
+        onMouseEnter={() => setZoom(true)}
+        onMouseLeave={() => setZoom(false)}
+        onTouchStart={(e) => (window.__gx = e.touches[0].clientX)}
+        onTouchEnd={(e) => {
+          const dx = e.changedTouches[0].clientX - (window.__gx || 0);
+          if (Math.abs(dx) > 40 && imgs.length > 1) setI((i + (dx < 0 ? 1 : -1) + imgs.length) % imgs.length);
+        }}
+        onMouseMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setPos(`${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`);
+        }}
+      >
+        {imgs[i] && <img src={imgs[i]} alt={p.name} style={zoom ? { transformOrigin: pos } : null} />}
+        {imgs.length > 1 && (
+          <>
+            <button className="gnav l" aria-label="Previous image" onClick={() => setI((i - 1 + imgs.length) % imgs.length)}>‹</button>
+            <button className="gnav r" aria-label="Next image" onClick={() => setI((i + 1) % imgs.length)}>›</button>
+            <div className="gdots">{imgs.map((_, n) => <i key={n} className={n === i ? 'on' : ''} />)}</div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
 
 function Buy({ p, whatsapp }) {
-  const { addToCart, wish, toggleWish } = useStore();
+  const { addToCart, wish, toggleWish, addSeen } = useStore();
+  const rowRef = useRef();
+  const [sticky, setSticky] = useState(false);
+  useEffect(() => {
+    addSeen({ slug: p.slug, name: p.name, price: p.price, mrp: p.mrp, images: p.images?.slice(0, 2), _id: p._id, sizes: p.sizes });
+  }, [p.slug]); // eslint-disable-line
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setSticky(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const router = useRouter();
   const sizes = sortSizes(p.sizes || []);
   const firstOk = sizes.length === 1 && sizeOk(p, sizes[0]) ? sizes[0].size : '';
@@ -79,7 +119,7 @@ function Buy({ p, whatsapp }) {
         <div className="qty"><button onClick={() => setQty(Math.max(1, qty - 1))}>−</button><span>{qty}</span><button onClick={() => setQty(Math.min(10, qty + 1))}>+</button></div>
       </div>
       {err && <div className="err-box">{err}</div>}
-      <div className="buyrow">
+      <div className="buyrow" ref={rowRef}>
         {soldOut ? (
           <button className="btn bp" disabled>Sold out</button>
         ) : (
@@ -105,6 +145,34 @@ function Buy({ p, whatsapp }) {
         </div>
         {pinMsg && <div className={`note ${pinMsg.ok ? 'ok' : 'err'}`}>{pinMsg.t}</div>}
       </div>
+      {!soldOut && (
+        <div className={`satc ${sticky ? 'on' : ''}`}>
+          <div className="wrap">
+            {p.images?.[0] && <img src={p.images[0]} alt="" />}
+            <div className="t"><b>{p.name}</b><span>{inr(p.price)}</span></div>
+            {sizes.length > 0 && (
+              <select className="sel" value={size} onChange={(e) => { setSize(e.target.value); setErr(''); }} aria-label="Size">
+                <option value="">Size</option>
+                {sizes.map((s) => <option key={s.size} value={s.size} disabled={!sizeOk(p, s)}>{s.size}</option>)}
+              </select>
+            )}
+            <button className="btn bo" onClick={() => { if (sizes.length && !size) { setErr('Please select a size'); rowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } add(false); }}>Add to bag</button>
+          </div>
+        </div>
+      )}
     </>
+  );
+}
+
+function RecentlyViewed({ p }) {
+  const { seen, ready } = useStore();
+  if (!ready) return null;
+  const list = seen.filter((x) => x.slug !== p.slug).slice(0, 8);
+  if (!list.length) return null;
+  return (
+    <section style={{ paddingBottom: 80 }}>
+      <div className="sh"><div><small className="k">Your history</small><h2>Recently viewed</h2></div></div>
+      <div className="rail">{list.map((r) => <ProductCard key={r.slug} p={r} />)}</div>
+    </section>
   );
 }

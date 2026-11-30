@@ -1,20 +1,27 @@
 'use client';
 import Link from 'next/link';
-import { useRouter, usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import SearchBox from './SearchBox';
 import { useStore } from './StoreProvider';
 import { Search, User, Heart, Bag, Menu, Chev, Close, Home, Grid, Truck } from './Icons';
 
 export default function Header({ settings, categories }) {
-  const { count, wish } = useStore();
   const [open, setOpen] = useState(false);
-  const [q, setQ] = useState('');
-  const router = useRouter();
   const path = usePathname();
-  const go = (e) => {
-    e.preventDefault();
-    if (q.trim()) router.push(`/search?q=${encodeURIComponent(q.trim())}`);
-  };
+  const { count, wish, setDrawer } = useStore();
+  const [hid, setHid] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const on = () => {
+      const y = window.scrollY;
+      setHid(y > 240 && y > last + 4 ? true : y < last - 4 || y < 240 ? false : (h) => h);
+      last = y;
+    };
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  useEffect(() => setOpen(false), [path]);
   const ann = settings.announcements?.length ? settings.announcements : [];
   const menuCats = categories.filter((c) => c.showInMenu !== false);
   return (
@@ -28,7 +35,7 @@ export default function Header({ settings, categories }) {
           </div>
         </div>
       )}
-      <header className="hdr">
+      <header className={`hdr ${hid ? 'hid' : ''}`}>
         <div className="in">
           <button className="burger" aria-label="Menu" onClick={() => setOpen(true)}>
             <Menu size={24} />
@@ -56,20 +63,14 @@ export default function Header({ settings, categories }) {
             <Link href="/c/new-arrivals">New Arrivals</Link>
             <Link href="/c/festive-season" className="hot">Festive Season</Link>
           </nav>
-          <form className="sbox" onSubmit={go}>
-            <Search size={18} color="#4b1e6e" w={2} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search design no., fabric, colour…" />
-          </form>
+          <SearchBox className="sbox" />
           <div className="icons">
             <Link href="/track" className="acc" title="Track order"><User /></Link>
             <Link href="/wishlist" title="Wishlist"><Heart />{wish.length > 0 && <em>{wish.length}</em>}</Link>
-            <Link href="/cart" title="Bag"><Bag /><em>{count}</em></Link>
+            <button onClick={() => setDrawer(true)} title="Bag" aria-label="Open bag" style={{ position: 'relative', color: 'var(--pu)' }}><Bag /><em>{count}</em></button>
           </div>
         </div>
-        <form className="sbox msearch" style={{ display: 'none' }} onSubmit={go}>
-          <Search size={16} color="#4b1e6e" w={2} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search design no., fabric, colour…" />
-        </form>
+        <SearchBox className="sbox msearch" />
       </header>
 
       <div className={`mnav ${open ? 'open' : ''}`} onClick={() => setOpen(false)}>

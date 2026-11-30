@@ -55,8 +55,21 @@ export default async function ProductPage({ params }) {
             <div><b>Ships in 24–48 hrs</b>Across India</div>
             <div><b>GST invoice</b>With every order</div>
           </div>
-          {specs.length > 0 && <div className="specs">{specs.map(([k, v]) => (<div key={k}><span>{k}</span><b style={{ fontWeight: 600 }}>{v}</b></div>))}</div>}
-          {p.description && <div className="desc" dangerouslySetInnerHTML={{ __html: p.description }} />}
+          <div className="pacc">
+            <details open>
+              <summary>Product details<i /></summary>
+              {specs.length > 0 && <div className="specs" style={{ marginTop: 0, borderTop: 0 }}>{specs.map(([k, v]) => (<div key={k}><span>{k}</span><b style={{ fontWeight: 600 }}>{v}</b></div>))}</div>}
+              {p.description && <div className="desc" dangerouslySetInnerHTML={{ __html: p.description }} />}
+            </details>
+            <details>
+              <summary>Shipping &amp; delivery<i /></summary>
+              <div className="desc"><p>Dispatched within 24–48 hours from Ahmedabad. Delivery across India in 3–7 working days via Delhivery. Track your order anytime from the Track Order page.</p><p>Cash on Delivery available on most pincodes — check yours above.</p></div>
+            </details>
+            <details>
+              <summary>Returns &amp; exchange<i /></summary>
+              <div className="desc"><p>Unused pieces with tags can be returned or exchanged within 7 days of delivery. Message us on WhatsApp with your order number to start a return.</p></div>
+            </details>
+          </div>
         </div>
       </div>
       {related.length > 0 && (
@@ -65,6 +78,7 @@ export default async function ProductPage({ params }) {
           <div className="rail">{related.map((r) => <ProductCard key={r._id} p={r} />)}</div>
         </section>
       )}
+      <ProductBuy p={p} part="seen" />
     </div>
   );
 }
