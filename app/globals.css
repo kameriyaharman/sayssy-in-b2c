@@ -380,7 +380,8 @@ select.sel{height:44px;border:1.5px solid var(--ln);border-radius:12px;padding:0
  footer.f{padding:44px 0 100px}.fg{grid-template-columns:1fr 1fr;gap:30px}.fg>div:first-child{grid-column:1/-1}
  .fwa{bottom:84px;right:14px;width:54px;height:54px}
  .bnav{display:grid;position:fixed;left:0;right:0;bottom:0;height:66px;background:#fff;border-top:1px solid var(--ln);grid-template-columns:repeat(5,1fr);text-align:center;font-size:10.5px;color:#8a8398;padding-top:10px;font-weight:600;z-index:60}
- .bnav svg{margin:0 auto 3px}.bnav a.on{color:var(--pu)}
+ .bnav a{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;line-height:1}
+ .bnav svg{margin:0;display:block;flex:none}.bnav a.on{color:var(--pu)}
  body{padding-bottom:66px}
  .lhead h1{font-size:28px}
  .listing{grid-template-columns:1fr}
