@@ -28,7 +28,7 @@ export async function PUT(req, { params }) {
   if (b.status && ORDER_STATUSES.includes(b.status) && b.status !== o.status) {
     if (b.status === 'cancelled' || b.status === 'returned') {
       await restock(o);
-      if (b.status === 'cancelled' && o.shipment?.awb && delhiveryConfigured()) {
+      if (b.status === 'cancelled' && o.shipment?.awb && (await delhiveryConfigured())) {
         try { await cancelShipment(o.shipment.awb); push.push({ at: new Date(), status: 'shipment', note: `Delhivery shipment ${o.shipment.awb} cancelled` }); } catch {}
       }
     }

@@ -20,7 +20,7 @@ export default async function OrderPage({ params, searchParams }) {
   const o = publicOrder(raw);
   const s = await getSettings();
   let track = null;
-  if (o.shipment?.awb && delhiveryConfigured()) track = await trackShipment(o.shipment.awb).catch(() => null);
+  if (o.shipment?.awb && (await delhiveryConfigured())) track = await trackShipment(o.shipment.awb).catch(() => null);
   const idx = FLOW.indexOf(o.status);
   const d = new Date(o.createdAt);
   return (

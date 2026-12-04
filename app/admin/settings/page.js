@@ -2,8 +2,9 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/components/admin/api';
 import { uploadFiles } from '@/components/admin/ProductForm';
+import Integrations from '@/components/admin/Integrations';
 
-const TABS = ['Homepage', 'Checkout & shipping', 'Store info', 'FAQ', 'Integrations'];
+const TABS = ['Homepage', 'Checkout & shipping', 'Integrations', 'Store info', 'FAQ'];
 
 export default function Settings() {
   const [s, setS] = useState(null);
@@ -103,8 +104,6 @@ export default function Settings() {
           </div>
           <h3 style={{ marginTop: 10 }}>Delhivery package defaults</h3>
           <div className="fg3">
-            {T({ k: 'delhiveryPickupName', label: 'Delhivery pickup location name', help: 'Exactly as registered in your Delhivery panel (warehouse name)' })}
-            {T({ k: 'pickupPincode', label: 'Pickup pincode' })}
             {T({ k: 'defaultWeightGrams', type: 'number', label: 'Weight per piece (grams)' })}
             {T({ k: 'packageL', type: 'number', label: 'Box length (cm)' })}
             {T({ k: 'packageB', type: 'number', label: 'Box width (cm)' })}
@@ -139,19 +138,8 @@ export default function Settings() {
         </div>
       )}
 
-      {tab === 'Integrations' && (
-        <div className="card">
-          <h3>Connections</h3>
-          <p style={{ color: '#71697d', marginBottom: 14 }}>API keys are kept safely in Railway → your service → Variables (never stored in the database).</p>
-          <table className="t"><tbody>
-            <tr><td><b>Razorpay</b></td><td>{s._env.razorpay ? `✅ Connected (${s._env.razorpayMode} mode)` : '⚠️ Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET'}</td></tr>
-            <tr><td><b>Razorpay webhook</b></td><td>{s._env.razorpayWebhook ? '✅ Secret set' : '⚠️ Add RAZORPAY_WEBHOOK_SECRET'} — URL: <code>{typeof window !== 'undefined' ? window.location.origin : ''}/api/razorpay/webhook</code> (events: payment.captured, payment.failed)</td></tr>
-            <tr><td><b>Delhivery</b></td><td>{s._env.delhivery ? `✅ Connected (${s._env.delhiveryMode})` : '⚠️ Add DELHIVERY_TOKEN'}</td></tr>
-            <tr><td><b>Image storage</b></td><td>{s._env.uploadDir}</td></tr>
-          </tbody></table>
-        </div>
-      )}
-      <button className="ab o" style={{ marginTop: 8 }} onClick={save}>Save settings</button>
+      {tab === 'Integrations' && <Integrations s={s} onSaved={(st, extra) => setS({ ...s, ...extra, _env: { ...s._env, ...st } })} />}
+      {tab !== 'Integrations' && <button className="ab o" style={{ marginTop: 8 }} onClick={save}>Save settings</button>}
     </>
   );
 }

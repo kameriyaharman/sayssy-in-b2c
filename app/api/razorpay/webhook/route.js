@@ -6,7 +6,7 @@ import { confirmOrder } from '@/lib/orders';
 // Configure in Razorpay Dashboard → Webhooks: URL = <site>/api/razorpay/webhook, events: payment.captured, payment.failed
 export async function POST(req) {
   const raw = await req.text();
-  if (!verifyWebhookSignature(raw, req.headers.get('x-razorpay-signature'))) return NextResponse.json({ error: 'bad signature' }, { status: 400 });
+  if (!(await verifyWebhookSignature(raw, req.headers.get('x-razorpay-signature')))) return NextResponse.json({ error: 'bad signature' }, { status: 400 });
   const evt = JSON.parse(raw);
   const pay = evt?.payload?.payment?.entity;
   if (!pay?.order_id) return NextResponse.json({ ok: true });

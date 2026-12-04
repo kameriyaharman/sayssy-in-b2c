@@ -21,9 +21,9 @@ export default function Dashboard() {
         <div className="card" style={{ borderColor: '#f9c9ab', background: '#fff8f3' }}>
           <h3>Setup checklist</h3>
           <div style={{ display: 'grid', gap: 6 }}>
-            <div>{env.razorpay ? '✅' : '⚠️'} Razorpay {env.razorpay ? `connected (${env.razorpayMode} mode)` : 'keys missing — set RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in Railway variables'}</div>
-            <div>{env.razorpayWebhook ? '✅' : '⚠️'} Razorpay webhook secret {env.razorpayWebhook ? 'set' : 'missing (RAZORPAY_WEBHOOK_SECRET)'}</div>
-            <div>{env.delhivery ? '✅' : '⚠️'} Delhivery {env.delhivery ? `connected (${env.delhiveryMode})` : 'token missing — set DELHIVERY_TOKEN'}</div>
+            <div>{env.razorpay ? '✅' : '⚠️'} Razorpay {env.razorpay ? `connected (${env.razorpayMode} mode)` : 'keys missing — add them in Settings → Integrations'}</div>
+            <div>{env.razorpayWebhook ? '✅' : '⚠️'} Razorpay webhook secret {env.razorpayWebhook ? 'set' : 'missing — add in Settings → Integrations'}</div>
+            <div>{env.delhivery ? '✅' : '⚠️'} Delhivery {env.delhivery ? `connected (${env.delhiveryMode})` : 'token missing — add it in Settings → Integrations'}</div>
             <div>{env.uploadDir.startsWith('/') ? '✅' : '⚠️'} Image storage: {env.uploadDir}</div>
           </div>
         </div>

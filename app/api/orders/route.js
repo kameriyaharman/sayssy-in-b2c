@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { getDb } from '@/lib/db';
 import { quote, CheckoutError, nextOrderNo, confirmOrder } from '@/lib/orders';
 import { createRazorpayOrder } from '@/lib/razorpay';
+import { getSecrets } from '@/lib/secrets';
 
 const clean = (s, n = 200) => String(s || '').trim().slice(0, n);
 
@@ -46,7 +47,7 @@ export async function POST(req) {
     }
     const rp = await createRazorpayOrder({ amountPaise: Math.round(q.total * 100), receipt: orderNo, notes: { orderNo } });
     await db.collection('orders').updateOne({ _id: ins.insertedId }, { $set: { 'razorpay.orderId': rp.id } });
-    return NextResponse.json({ orderNo, accessKey, razorpay: { key: process.env.RAZORPAY_KEY_ID, orderId: rp.id, amount: rp.amount, currency: 'INR' }, customer });
+    return NextResponse.json({ orderNo, accessKey, razorpay: { key: (await getSecrets()).razorpayKeyId, orderId: rp.id, amount: rp.amount, currency: 'INR' }, customer });
   } catch (e) {
     if (e instanceof CheckoutError) return NextResponse.json({ error: e.message }, { status: 400 });
     console.error('order', e);

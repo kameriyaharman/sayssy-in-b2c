@@ -16,7 +16,7 @@ export async function GET(req) {
   const pin = new URL(req.url).searchParams.get('pin') || '';
   if (!/^\d{6}$/.test(pin)) return NextResponse.json({ error: 'Invalid pincode' }, { status: 400 });
   const post = await indiaPost(pin);
-  if (!delhiveryConfigured()) return NextResponse.json({ unknown: true, serviceable: true, cod: true, ...(post || {}) });
+  if (!(await delhiveryConfigured())) return NextResponse.json({ unknown: true, serviceable: true, cod: true, ...(post || {}) });
   try {
     const d = await checkPincode(pin);
     return NextResponse.json({ ...d, city: post?.city || d.city, state: post?.state || d.state });
