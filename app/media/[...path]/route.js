@@ -5,7 +5,7 @@ import { uploadDir, MIME } from '@/lib/media';
 export async function GET(_req, { params }) {
   const { path: parts } = await params;
   const name = parts.join('/');
-  if (name.includes('..')) return new Response('Not found', { status: 404 });
+  if (name.includes('..') || name.startsWith('tryon/')) return new Response('Not found', { status: 404 });
   try {
     const file = path.join(uploadDir(), name);
     const buf = await fs.readFile(file);

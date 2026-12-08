@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react';
 import { api } from '@/components/admin/api';
 import { uploadFiles } from '@/components/admin/ProductForm';
 import Integrations from '@/components/admin/Integrations';
+import TryOnSettings from '@/components/admin/TryOnSettings';
 
-const TABS = ['Homepage', 'Checkout & shipping', 'Integrations', 'Store info', 'FAQ'];
+const TABS = ['Homepage', 'Checkout & shipping', 'Integrations', 'Try-on', 'Store info', 'FAQ'];
 
 export default function Settings() {
   const [s, setS] = useState(null);
@@ -138,6 +139,7 @@ export default function Settings() {
         </div>
       )}
 
+      {tab === 'Try-on' && <TryOnSettings s={s} set={set} />}
       {tab === 'Integrations' && <Integrations s={s} onSaved={(st, extra) => setS({ ...s, ...extra, _env: { ...s._env, ...st } })} />}
       {tab !== 'Integrations' && <button className="ab o" style={{ marginTop: 8 }} onClick={save}>Save settings</button>}
     </>

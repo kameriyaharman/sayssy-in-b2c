@@ -7,4 +7,8 @@ export async function register() {
     const { restoreOriginals } = await import('./lib/restore');
     setTimeout(() => restoreOriginals().catch((e) => console.error('[restore] failed', e)), 5000);
   }
+  if (process.env.NEXT_RUNTIME === 'nodejs' && process.env.TRYON_SELFTEST === '1') {
+    const { selfTest } = await import('./lib/tryon');
+    setTimeout(() => selfTest().catch((e) => console.error('[tryon-selftest] crashed', e)), 15000);
+  }
 }

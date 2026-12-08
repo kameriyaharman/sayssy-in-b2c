@@ -12,7 +12,7 @@ export async function PUT(req) {
   const deny = await requireAdmin(); if (deny) return deny;
   const body = await req.json();
   delete body._env;
-  const num = ['shippingFee', 'freeShippingAbove', 'codCharge', 'codMaxOrder', 'defaultWeightGrams', 'packageL', 'packageB', 'packageH'];
+  const num = ['tryOnPerCustomer', 'tryOnDailyCap', 'shippingFee', 'freeShippingAbove', 'codCharge', 'codMaxOrder', 'defaultWeightGrams', 'packageL', 'packageB', 'packageH'];
   num.forEach((k) => { if (k in body) body[k] = Number(body[k]) || 0; });
   return NextResponse.json(await saveSettings(body));
 }

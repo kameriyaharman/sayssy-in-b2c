@@ -21,7 +21,7 @@ export default function Integrations({ s, onSaved }) {
   const [f, setF] = useState({
     delhiveryToken: '', delhiveryMode: env.delhiveryMode || 'live',
     delhiveryPickupName: s.delhiveryPickupName || '', pickupPincode: s.pickupPincode || '',
-    razorpayKeyId: env.razorpayKeyId || '', razorpayKeySecret: '', razorpayWebhookSecret: '',
+    razorpayKeyId: env.razorpayKeyId || '', razorpayKeySecret: '', razorpayWebhookSecret: '', hfToken: '',
   });
   const [msg, setMsg] = useState({});
   const [busy, setBusy] = useState('');
@@ -34,7 +34,7 @@ export default function Integrations({ s, onSaved }) {
       const body = Object.fromEntries(keys.map((k) => [k, f[k]]));
       const st = await api('/api/admin/integrations', { method: 'PUT', body });
       onSaved(st, { delhiveryPickupName: f.delhiveryPickupName, pickupPincode: f.pickupPincode });
-      setF((x) => ({ ...x, delhiveryToken: '', razorpayKeySecret: '', razorpayWebhookSecret: '' }));
+      setF((x) => ({ ...x, delhiveryToken: '', razorpayKeySecret: '', razorpayWebhookSecret: '', hfToken: '' }));
       setMsg((m) => ({ ...m, [section]: { ok: 'Saved ✓ — live on the site now' } }));
     } catch (e) { setMsg((m) => ({ ...m, [section]: { err: e.message } })); }
     setBusy('');
@@ -94,6 +94,14 @@ export default function Integrations({ s, onSaved }) {
           <button className="ab" disabled={!!busy || !env.razorpay} onClick={() => test('rp', { service: 'razorpay' })}>Test connection</button>
         </div>
         <M k="rp" />
+      </div>
+
+      <div className="card">
+        <h3>🤗 Hugging Face (virtual try-on) {env.hfToken ? <span className="tag active">Token saved</span> : <span className="tag">Optional</span>}</h3>
+        <p style={{ color: '#71697d', marginBottom: 12 }}>Try-on uses free AI models on Hugging Face. It works without a token, but a free Hugging Face account token gives a bigger free quota and fewer “busy” errors. Make one at huggingface.co → Settings → Access Tokens (type: Read).</p>
+        <Secret label="Access token" value={f.hfToken || ''} onChange={set('hfToken')} saved={env.hfToken} placeholder="hf_…" />
+        <div className="fl" style={{ marginTop: 14 }}><button className="ab o" disabled={!!busy} onClick={() => save('hf', ['hfToken'])}>{busy === 'hf' ? 'Saving…' : 'Save token'}</button></div>
+        <M k="hf" />
       </div>
 
       <div className="card">

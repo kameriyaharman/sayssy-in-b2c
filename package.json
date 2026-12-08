@@ -7,8 +7,11 @@
     "build": "next build",
     "start": "next start -p ${PORT:-3000}"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
+    "@gradio/client": "^2.9.0",
     "jose": "^5.9.6",
     "mongodb": "^6.12.0",
     "next": "15.5.29",

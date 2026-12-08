@@ -4,6 +4,7 @@ import { getProductBySlug, getSiblings, getRelated } from '@/lib/products';
 import { getSettings } from '@/lib/settings';
 import ProductCard from '@/components/ProductCard';
 import ProductBuy from '@/components/ProductBuy';
+import TryOn from '@/components/TryOn';
 import { inr, offPct } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -49,6 +50,7 @@ export default async function ProductPage({ params }) {
             </div>
           )}
           <ProductBuy p={p} part="buy" whatsapp={s.whatsapp} />
+          {s.tryOnEnabled && (s.tryOnAllProducts || p.tryOn) && <div style={{ marginTop: 12 }}><TryOn p={p} /></div>}
           <div className="perks">
             <div><b>COD available</b>Pay when it arrives</div>
             <div><b>7-day returns</b>Easy exchange</div>

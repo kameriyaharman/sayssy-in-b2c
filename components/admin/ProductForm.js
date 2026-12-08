@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from './api';
 
-const EMPTY = { name: '', sku: '', slug: '', price: '', mrp: '', images: [], categories: [], fabric: '', colour: '', neckline: '', sleeves: '', occasion: '', sizes: ['M', 'L', 'XL', 'XXL'].map((size) => ({ size, stock: 10 })), trackStock: false, inStock: true, status: 'active', trending: false, featured: false, tags: '', description: '', shortDescription: '', weightGrams: '' };
+const EMPTY = { name: '', sku: '', slug: '', price: '', mrp: '', images: [], categories: [], fabric: '', colour: '', neckline: '', sleeves: '', occasion: '', sizes: ['M', 'L', 'XL', 'XXL'].map((size) => ({ size, stock: 10 })), trackStock: false, inStock: true, status: 'active', trending: false, featured: false, tags: '', description: '', shortDescription: '', weightGrams: '', tryOn: false, tryOnImage: '' };
 
 export async function uploadFiles(files) {
   const fd = new FormData();
@@ -167,6 +167,19 @@ export default function ProductForm({ id }) {
             <h3>Visibility</h3>
             <div className="f" style={{ marginBottom: 12 }}><label>Status</label><select value={p.status} onChange={set('status')} style={{ width: '100%' }}><option value="active">Live on site</option><option value="draft">Hidden</option></select></div>
             <label className="chk" style={{ marginBottom: 8 }}><input type="checkbox" checked={p.trending} onChange={set('trending')} />Show in “Trending” on homepage</label>
+          </div>
+          <div className="card">
+            <h3>✨ Virtual try-on</h3>
+            <label className="chk" style={{ marginBottom: 10 }}><input type="checkbox" checked={!!p.tryOn} onChange={set('tryOn')} />Allow try-on for this design</label>
+            <small style={{ color: '#8a8398', display: 'block', marginBottom: 10 }}>Only needed if Settings → Try-on is set to “selected designs”.</small>
+            <div className="f"><label>Try-on photo (optional)</label>
+              <div className="fl">
+                {(p.tryOnImage || p.images[0]) && <img src={p.tryOnImage || p.images[0]} alt="" style={{ width: 64, height: 84, objectFit: 'cover', borderRadius: 10 }} />}
+                <label className="ab sm">Upload<input type="file" accept="image/*" hidden onChange={async (e) => { const [u] = await uploadFiles(e.target.files); setP((x) => ({ ...x, tryOnImage: u })); }} /></label>
+                {p.tryOnImage && <button type="button" className="ab sm r" onClick={() => setP({ ...p, tryOnImage: '' })}>Use main photo</button>}
+              </div>
+              <small>Best: one model, front-facing, plain background, no text or collage. If empty, the main photo is used.</small>
+            </div>
           </div>
           <div className="card">
             <h3>Categories</h3>
