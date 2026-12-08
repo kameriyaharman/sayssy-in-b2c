@@ -11,4 +11,17 @@ export async function register() {
     const { selfTest } = await import('./lib/tryon');
     setTimeout(() => selfTest().catch((e) => console.error('[tryon-selftest] crashed', e)), 15000);
   }
+  if (process.env.NEXT_RUNTIME === 'nodejs' && process.env.TRYON_ENABLE_ONCE === '1') {
+    const { getDb } = await import('./lib/db');
+    setTimeout(async () => {
+      try {
+        const db = await getDb();
+        const done = await db.collection('jobs').findOne({ _id: 'tryon-enable-once' });
+        if (done) return;
+        await db.collection('settings').updateOne({ _id: 'store' }, { $set: { tryOnEnabled: true, tryOnAllProducts: true } }, { upsert: true });
+        await db.collection('jobs').insertOne({ _id: 'tryon-enable-once', at: new Date() });
+        console.log('[tryon] enabled on the website');
+      } catch (e) { console.error('[tryon] enable failed', e.message); }
+    }, 4000);
+  }
 }
