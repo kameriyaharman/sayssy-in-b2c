@@ -39,12 +39,35 @@ function TryOnModal({ p, onClose }) {
     return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', esc); clearInterval(timer.current); };
   }, [onClose]);
 
-  const pick = (f) => {
+  // Fixes phone-photo rotation (EXIF) and fits the image into the 3:4 frame the AI model expects.
+  const prep = async (blob) => {
+    let bmp;
+    try { bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' }); }
+    catch { bmp = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(blob); }); }
+    const W = 768, H = 1024, c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    const sc = Math.min(W / bmp.width, H / bmp.height);
+    const w = bmp.width * sc, h = bmp.height * sc;
+    g.drawImage(bmp, (W - w) / 2, (H - h) / 2, w, h);
+    const out = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
+    return { blob: out, w: bmp.width, h: bmp.height };
+  };
+
+  const pick = async (f) => {
     if (!f) return;
     if (!f.type.startsWith('image/')) return setErr('Please choose a photo (JPG or PNG).');
     setErr('');
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
+    try {
+      const r = await prep(f);
+      if (r.w > r.h * 1.05) { setFile(null); setPreview(''); return setErr('Please use a vertical (portrait) photo where you are standing — not a sideways or close-up selfie.'); }
+      const nf = new File([r.blob], 'photo.jpg', { type: 'image/jpeg' });
+      setFile(nf);
+      setPreview(URL.createObjectURL(nf));
+    } catch {
+      setErr('Could not read this photo. Please try another one.');
+    }
   };
 
   const friendly = (m) => {
@@ -78,7 +101,7 @@ function TryOnModal({ p, onClose }) {
     try {
       // Runs from the customer's own browser, so each customer uses their own free Hugging Face quota.
       const { Client, handle_file } = await import('@gradio/client');
-      const garmentBlob = await fetch(job.garment).then((r) => r.blob());
+      const garmentBlob = (await prep(await fetch(job.garment).then((r) => r.blob()))).blob;
       const app = await Client.connect(job.space);
       const res = await app.predict('/tryon', [{ background: handle_file(file), layers: [], composite: null }, handle_file(garmentBlob), job.desc || 'kurta set', true, true, 30, 42]);
       const out = Array.isArray(res?.data) ? res.data.find((d) => d && (d.url || d.path)) : null;
@@ -118,6 +141,7 @@ function TryOnModal({ p, onClose }) {
                   <li>✅ Stand straight, facing the camera</li>
                   <li>✅ Full body or waist-up, arms slightly away</li>
                   <li>✅ Good light, plain background</li>
+                  <li>❌ No close-up selfies — your body (at least till the waist) must be visible</li>
                   <li>❌ No group photos, no side poses</li>
                 </ul>
               </div>
