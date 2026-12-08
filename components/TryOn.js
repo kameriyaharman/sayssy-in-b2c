@@ -47,30 +47,53 @@ function TryOnModal({ p, onClose }) {
     setPreview(URL.createObjectURL(f));
   };
 
+  const friendly = (m) => {
+    const t = String(m || '');
+    if (/quota|exceeded/i.test(t)) return "You've used today's free try-ons on this device. Please try again tomorrow.";
+    if (/queue|busy|capacity|GPU/i.test(t)) return 'The free AI service is busy right now. Please try again in a few minutes.';
+    return 'We could not create your try-on this time. Please try again with a clear, front-facing photo.';
+  };
   const start = async () => {
     if (!file) return setErr('Please add your photo first.');
     if (!consent) return setErr('Please tick the consent box to continue.');
     setErr(''); setStage('working'); setSecs(0);
+    const t0 = Date.now();
+    clearInterval(timer.current);
+    timer.current = setInterval(() => setSecs(Math.round((Date.now() - t0) / 1000)), 1000);
     const fd = new FormData();
-    fd.append('photo', file); fd.append('slug', p.slug); fd.append('consent', 'yes'); fd.append('consentV', '2'); if (phone) fd.append('phone', phone);
+    fd.append('photo', file); fd.append('slug', p.slug); fd.append('consent', 'yes'); fd.append('consentV', '2'); fd.append('mode', 'client'); if (phone) fd.append('phone', phone);
     let job;
     try {
       const r = await fetch('/api/tryon', { method: 'POST', body: fd });
       job = await r.json();
       if (!r.ok) throw new Error(job.error || 'Could not start try-on');
     } catch (e) {
-      setErr(e.message); setStage('error'); return;
+      clearInterval(timer.current); setErr(e.message); setStage('error'); return;
     }
-    const t0 = Date.now();
-    clearInterval(timer.current);
-    timer.current = setInterval(async () => {
-      setSecs(Math.round((Date.now() - t0) / 1000));
-      try {
-        const s = await fetch(`/api/tryon/${job.id}?k=${job.access}`).then((r) => r.json());
-        if (s.status === 'done' && s.result) { clearInterval(timer.current); setResult(s.result); setStage('done'); }
-        if (s.status === 'failed') { clearInterval(timer.current); setErr(s.error || 'Please try again.'); setStage('error'); }
-      } catch {}
-    }, 3000);
+    const report = async (data) => {
+      const f2 = new FormData(); f2.append('k', job.access);
+      Object.entries(data).forEach(([k, v]) => f2.append(k, v));
+      return fetch(`/api/tryon/${job.id}`, { method: 'POST', body: f2 }).then((r) => r.json()).catch(() => ({}));
+    };
+    try {
+      // Runs from the customer's own browser, so each customer uses their own free Hugging Face quota.
+      const { Client, handle_file } = await import('@gradio/client');
+      const garmentBlob = await fetch(job.garment).then((r) => r.blob());
+      const app = await Client.connect(job.space);
+      const res = await app.predict('/tryon', [{ background: handle_file(file), layers: [], composite: null }, handle_file(garmentBlob), job.desc || 'kurta set', true, true, 30, 42]);
+      const out = Array.isArray(res?.data) ? res.data.find((d) => d && (d.url || d.path)) : null;
+      if (!out) throw new Error('No image returned');
+      const blob = await fetch(out.url || out.path).then((r) => { if (!r.ok) throw new Error('download ' + r.status); return r.blob(); });
+      setResult(URL.createObjectURL(blob));
+      setStage('done');
+      clearInterval(timer.current);
+      report({ result: new File([blob], 'result.jpg', { type: blob.type || 'image/jpeg' }), model: 'idm' });
+    } catch (e) {
+      clearInterval(timer.current);
+      const msg = e?.message || String(e);
+      report({ error: msg });
+      setErr(friendly(msg)); setStage('error');
+    }
   };
 
   return (
@@ -112,7 +135,7 @@ function TryOnModal({ p, onClose }) {
           <div className="to-work">
             <div className="to-spin">{preview && <img src={preview} alt="" />}<i /></div>
             <h4>{LINES[Math.min(LINES.length - 1, Math.floor(secs / 12))]}</h4>
-            <p>{secs}s · usually ready in 30–90 seconds. Please keep this window open.</p>
+            <p>{secs}s · usually ready in 20–90 seconds. Please keep this window open.</p>
             <div className="to-bar"><div style={{ width: `${Math.min(95, (secs / 90) * 100)}%` }} /></div>
           </div>
         )}
