@@ -23,6 +23,7 @@ function TryOnModal({ p, onClose }) {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState('');
   const [consent, setConsent] = useState(false);
+  const [phone, setPhone] = useState('');
   const [stage, setStage] = useState('upload'); // upload | working | done | error
   const [err, setErr] = useState('');
   const [result, setResult] = useState('');
@@ -51,7 +52,7 @@ function TryOnModal({ p, onClose }) {
     if (!consent) return setErr('Please tick the consent box to continue.');
     setErr(''); setStage('working'); setSecs(0);
     const fd = new FormData();
-    fd.append('photo', file); fd.append('slug', p.slug); fd.append('consent', 'yes');
+    fd.append('photo', file); fd.append('slug', p.slug); fd.append('consent', 'yes'); fd.append('consentV', '2'); if (phone) fd.append('phone', phone);
     let job;
     try {
       const r = await fetch('/api/tryon', { method: 'POST', body: fd });
@@ -98,7 +99,8 @@ function TryOnModal({ p, onClose }) {
                 </ul>
               </div>
               <div className="to-garm">{p.tryOnImage || p.images?.[0] ? <img src={p.tryOnImage || p.images[0]} alt="" /> : null}<span>Trying on<br /><b>{p.name}</b></span></div>
-              <label className="to-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>I agree that my photo is used only to create this preview. It is never shown to anyone else and is deleted automatically within 24 hours.</span></label>
+              <div className="fld" style={{ marginBottom: 12 }}><label style={{ fontSize: 12.5 }}>Mobile number (optional — for size &amp; style help)</label><input inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile" style={{ height: 44 }} /></div>
+              <label className="to-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>I agree my photo is used to create this preview. The Sayssy team may view it to help with size and style. It is not shared outside Sayssy and is deleted automatically within 24 hours.</span></label>
               {err && <div className="err-box">{err}</div>}
               <button className="btn bo full" style={{ marginTop: 14, height: 54 }} disabled={!file || !consent} onClick={start}>✨ Show me in this dress</button>
               <p className="to-note">Free AI preview — takes about 1 minute. Fit and colour may differ slightly from the real piece.</p>

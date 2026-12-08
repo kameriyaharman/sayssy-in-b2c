@@ -47,7 +47,9 @@ export async function POST(req) {
   } catch {}
   const person = await saveTemp(buf, 'jpg');
   const access = crypto.randomBytes(12).toString('hex');
-  const r = await col.insertOne({ key, access, productId: String(product._id), person, status: 'queued', createdAt: new Date() });
+  const phone = String(form.get('phone') || '').replace(/\D/g, '').slice(-10);
+  const consentV = Number(form.get('consentV')) || 1;
+  const r = await col.insertOne({ key, access, productId: String(product._id), productSlug: slug, person, phone: /^[6-9]\d{9}$/.test(phone) ? phone : '', consentV, status: 'queued', createdAt: new Date() });
   processJob(r.insertedId).catch((e) => console.error('[tryon] job', e));
   return NextResponse.json({ id: String(r.insertedId), access });
 }

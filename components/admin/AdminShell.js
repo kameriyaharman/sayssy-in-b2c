@@ -9,6 +9,7 @@ const NAV = [
   ['/admin/products', 'Products', '👗'],
   ['/admin/categories', 'Categories', '🗂️'],
   ['/admin/coupons', 'Coupons', '🏷️'],
+  ['/admin/tryons', 'Try-on log', '✨'],
   ['sep', 'Store'],
   ['/admin/settings', 'Settings & Homepage', '⚙️'],
   ['/admin/pages', 'Pages', '📄'],
