@@ -25,9 +25,9 @@ export default function TryOnSettings({ s, set }) {
             <div className="f"><label>Try-ons per customer per day</label><input className="in" type="number" min="1" value={s.tryOnPerCustomer ?? 5} onChange={(e) => set('tryOnPerCustomer', e.target.value)} /></div>
             <div className="f"><label>Total try-ons per day (whole site)</label><input className="in" type="number" min="1" value={s.tryOnDailyCap ?? 300} onChange={(e) => set('tryOnDailyCap', e.target.value)} /></div>
             <div className="f"><label>AI model order</label>
-              <select style={{ width: '100%' }} value={s.tryOnModels || 'kolors,idm'} onChange={(e) => set('tryOnModels', e.target.value)}>
+              <select style={{ width: '100%' }} value={s.tryOnModels || 'idm,kolors'} onChange={(e) => set('tryOnModels', e.target.value)}>
+                <option value="idm,kolors">IDM-VTON first, then Kolors (recommended)</option>
                 <option value="kolors,idm">Kolors first, then IDM-VTON</option>
-                <option value="idm,kolors">IDM-VTON first, then Kolors</option>
                 <option value="kolors">Kolors only</option>
                 <option value="idm">IDM-VTON only</option>
               </select>
