@@ -72,7 +72,11 @@ function TryOnModal({ p, onClose }) {
 
   const friendly = (m) => {
     const t = String(m || '');
-    if (/quota|exceeded/i.test(t)) return "You've used today's free try-ons on this device. Please try again tomorrow.";
+    if (/quota|exceeded/i.test(t)) {
+      const m2 = t.match(/again in (\d+):(\d+):\d+/);
+      const when = m2 ? (Number(m2[1]) > 0 ? `${Number(m2[1])} hr ${Number(m2[2])} min` : `${Number(m2[2]) || 1} min`) : '';
+      return `You've used the free try-ons available on this internet connection for now.${when ? ` Please try again in about ${when}.` : ' Please try again later.'}`;
+    }
     if (/queue|busy|capacity|GPU/i.test(t)) return 'The free AI service is busy right now. Please try again in a few minutes.';
     return 'We could not create your try-on this time. Please try again with a clear, front-facing photo.';
   };
