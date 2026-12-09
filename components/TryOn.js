@@ -113,7 +113,7 @@ function TryOnModal({ p, onClose }) {
       report({ result: new File([blob], 'result.jpg', { type: blob.type || 'image/jpeg' }), model: 'idm' });
     } catch (e) {
       clearInterval(timer.current);
-      const msg = e?.message || String(e);
+      const msg = [e?.title, e?.message || (typeof e === 'object' ? JSON.stringify(e) : String(e))].filter(Boolean).join(': ');
       report({ error: msg });
       setErr(friendly(msg)); setStage('error');
     }

@@ -39,7 +39,7 @@ async function list(req, db) {
       secs: j.finishedAt ? Math.round((new Date(j.finishedAt) - new Date(j.createdAt)) / 1000) : null,
       product: pm[j.productId] ? { name: pm[j.productId].name, slug: pm[j.productId].slug, image: pm[j.productId].images?.[0] } : null,
       photos: canSee ? { person: !!j.person, result: !!j.result } : null,
-      private: (j.consentV || 1) < 2, deleted: !!j.deleted,
+      private: (j.consentV || 1) < 2, deleted: !!j.deleted, error: j.status === 'failed' ? String(j.error || '').slice(0, 200) : '',
     };
   });
   return NextResponse.json({ items: out, total, pages: Math.ceil(total / limit), page });

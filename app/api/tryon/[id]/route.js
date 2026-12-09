@@ -35,6 +35,7 @@ export async function POST(req, { params }) {
     await col.updateOne({ _id: j._id }, { $set: { status: 'done', result: name, model: String(form.get('model') || 'idm'), finishedAt: new Date() } });
     return NextResponse.json({ ok: true, result: `/media/tryon/${name}?k=${j.access}` });
   }
+  console.error('[tryon] client failed', String(form.get('error') || '').slice(0, 400));
   await col.updateOne({ _id: j._id }, { $set: { status: 'failed', error: String(form.get('error') || 'browser error').slice(0, 400), finishedAt: new Date() } });
   return NextResponse.json({ ok: true });
 }
