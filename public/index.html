@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The House of Sayssy — The Rail</title>
+<meta name="description" content="Browse The House of Sayssy collection on a clothes rail.">
+<style>
+  :root{
+    --pu:#4b1e6e; --pud:#2c0f45; --pul:#f4eef9;
+    --or:#f16322; --ord:#d94f12; --orl:#fff1e9;
+    --ink:#1d1526; --mute:#8a8398; --bg:#f7f5f2;
+    --font:"Segoe UI",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  a{color:inherit;text-decoration:none}
+
+  .top{position:fixed;inset:0 0 auto 0;height:70px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,4vw,48px);z-index:20}
+  .top img{height:44px;display:block}
+  .nav{display:flex;gap:26px;font-size:12.5px;color:var(--mute)}
+  .nav a:hover{color:var(--pu)}
+  .tools{display:flex;align-items:center;gap:12px}
+  .search{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:17px;background:#efebf2;color:var(--mute);font-size:12px;min-width:150px}
+  .bag{position:relative;width:36px;height:36px;display:grid;place-items:center;border-radius:50%}
+  .bag:hover{background:#ece6f2}
+  .bag b{position:absolute;top:1px;right:-1px;min-width:16px;height:16px;border-radius:8px;background:var(--or);color:#fff;font-size:9.5px;display:grid;place-items:center;padding:0 4px}
+
+  .head{position:fixed;left:0;right:0;text-align:center;z-index:2;pointer-events:none;font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--mute)}
+  .head b{color:var(--pud);font-weight:600}
+  .head i{font-style:normal;color:var(--or);margin:0 10px}
+
+  .stage{position:fixed;inset:0;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .stage.drag{cursor:grabbing}
+  .rail{position:absolute;left:0;right:0;height:3px;background:linear-gradient(180deg,#d9d6dc,#9c97a1);box-shadow:0 2px 4px rgba(0,0,0,.08)}
+  .track{position:absolute;left:0;top:0;will-change:transform}
+  .item{position:absolute;top:0;transform-origin:50% 0;will-change:transform}
+  .item .in{position:relative;transition:transform .45s cubic-bezier(.2,.8,.2,1), filter .45s, opacity .35s}
+  .hanger{position:absolute;top:0;left:50%;overflow:visible;pointer-events:none}
+  .garm{position:absolute;display:block;-webkit-user-drag:none;filter:drop-shadow(0 10px 12px rgba(44,15,69,.16)) drop-shadow(0 2px 2px rgba(0,0,0,.08));opacity:0;transition:opacity .6s}
+  .garm.ld{opacity:1}
+  .tg{position:absolute;top:8px;left:50%;margin-left:5px;background:#fff;border-radius:2px;font-size:8.5px;font-weight:600;letter-spacing:.04em;color:var(--pud);padding:3px 5px;box-shadow:0 1px 3px rgba(0,0,0,.15);transform:rotate(8deg);transform-origin:0 0;white-space:nowrap;pointer-events:none}
+  .stage.has-hover .item .in{opacity:.55}
+  .stage.has-hover .item.hov .in{opacity:1;transform:translateY(-12px) scale(1.06)}
+
+  .foot{position:fixed;left:clamp(16px,4vw,48px);right:clamp(16px,4vw,48px);bottom:clamp(18px,4vh,34px);display:flex;justify-content:space-between;align-items:flex-end;gap:20px;z-index:3;pointer-events:none}
+  .now small{display:block;font-size:10.5px;color:var(--mute);letter-spacing:.06em}
+  .now strong{display:block;font-size:14px;font-weight:600;color:var(--pud);margin-top:3px}
+  .now span{font-size:12px;color:var(--ink);margin-top:2px;display:block}
+  .hint{font-size:11.5px;color:var(--mute);text-align:right;line-height:1.5;max-width:240px}
+  .hint b{color:var(--pud);font-weight:600}
+  .bar{width:120px;height:2px;background:#e3dbe8;margin:10px 0 0 auto;border-radius:2px;overflow:hidden}
+  .bar i{display:block;height:100%;width:20%;background:var(--pu)}
+  .loading{position:fixed;inset:0;display:grid;place-items:center;font-size:12px;letter-spacing:.2em;color:var(--mute);text-transform:uppercase;z-index:1}
+
+  /* product view */
+  .veil{position:fixed;inset:0;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .45s;z-index:30}
+  .veil.on{opacity:1;pointer-events:auto}
+  .fly{position:fixed;z-index:31;transition:all .65s cubic-bezier(.7,0,.2,1);pointer-events:none}
+  .fly img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 22px 26px rgba(44,15,69,.18))}
+  .pdp{position:fixed;z-index:32;inset:0;display:grid;grid-template-columns:1.1fr 1fr;pointer-events:none}
+  .info{grid-column:2;align-self:center;max-width:400px;padding:0 clamp(20px,4vw,40px);opacity:0;transform:translateY(16px);transition:opacity .4s .3s, transform .5s .3s cubic-bezier(.2,.8,.2,1)}
+  .pdp.on .info{opacity:1;transform:none;pointer-events:auto}
+  .info .sku{font-size:10.5px;letter-spacing:.18em;color:var(--mute)}
+  .info h2{font-size:clamp(22px,2.4vw,30px);font-weight:600;color:var(--pud);margin:8px 0 6px;line-height:1.15}
+  .info .meta{font-size:12.5px;color:var(--mute)}
+  .price{display:flex;align-items:baseline;gap:10px;margin:16px 0 20px}
+  .price b{font-size:22px}
+  .price s{color:var(--mute);font-size:13px}
+  .price em{font-style:normal;font-size:11.5px;font-weight:600;color:var(--or);background:var(--orl);padding:3px 8px;border-radius:99px}
+  .lbl{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--pud);margin-bottom:10px}
+  .sizes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+  .sizes button{min-width:46px;height:40px;border-radius:20px;border:1.5px solid #d9cfe2;font-weight:600;font-size:12.5px;transition:all .2s}
+  .sizes button:hover{border-color:var(--pu)}
+  .sizes button.on{background:var(--pud);border-color:var(--pud);color:#fff}
+  .err{color:var(--ord);font-size:12px;height:16px;margin:-12px 0 8px}
+  .add{width:100%;height:50px;border-radius:25px;background:var(--pud);color:#fff;font-weight:600;font-size:14.5px;transition:background .2s,transform .15s}
+  .add:hover{background:var(--pu)}
+  .add:active{transform:scale(.98)}
+  .model{display:flex;align-items:center;gap:12px;margin-top:18px;padding:10px;border-radius:12px;background:#fff;box-shadow:0 2px 10px rgba(44,15,69,.06)}
+  .model img{width:52px;height:68px;object-fit:cover;border-radius:6px}
+  .model div{font-size:12px;color:var(--mute);line-height:1.4}
+  .model b{display:block;color:var(--pud);font-size:13px}
+  .ctl{position:fixed;z-index:33;top:14px;right:clamp(16px,4vw,48px);display:flex;gap:8px;opacity:0;pointer-events:none;transition:opacity .3s .3s}
+  .pdp.on ~ .ctl{opacity:1;pointer-events:auto}
+  .ctl button{width:42px;height:42px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(44,15,69,.12);display:grid;place-items:center}
+  .ctl button:hover{background:var(--pul)}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--pud);color:#fff;padding:11px 18px;border-radius:99px;font-size:13px;opacity:0;transition:all .3s;z-index:40;white-space:nowrap}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .zoom{position:fixed;inset:0;z-index:50;background:rgba(20,10,30,.85);display:none;place-items:center;padding:20px}
+  .zoom.on{display:grid}
+  .zoom img{max-width:100%;max-height:100%;border-radius:8px}
+
+  @media (max-width:760px){
+    .nav,.search{display:none}
+    .top img{height:36px}
+    .pdp{grid-template-columns:1fr;grid-template-rows:50vh 1fr}
+    .info{grid-column:1;grid-row:2;align-self:start;padding:6px 20px 28px;max-width:none}
+    .info h2{font-size:21px}
+    .price{margin:10px 0 14px}
+    .hint .long{display:none}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="https://web-production-5e88543a.up.railway.app/" aria-label="The House of Sayssy"><img src="https://web-production-5e88543a.up.railway.app/media/logo-50a1b806b6.webp" alt="The House of Sayssy"></a>
+  <nav class="nav">
+    <a href="https://web-production-5e88543a.up.railway.app/">Home</a>
+    <a href="https://web-production-5e88543a.up.railway.app/c/kurta-sets">Kurta Sets</a>
+    <a href="https://web-production-5e88543a.up.railway.app/c/co-ord-sets">Co-ord Sets</a>
+    <a href="https://web-production-5e88543a.up.railway.app/c/new-arrivals">New Arrivals</a>
+  </nav>
+  <div class="tools">
+    <a class="search" href="https://web-production-5e88543a.up.railway.app/search"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</a>
+    <a class="bag" href="https://web-production-5e88543a.up.railway.app/cart" aria-label="Bag">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2c0f45" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+      <b id="bagN">0</b>
+    </a>
+  </div>
+</header>
+
+<div class="head" id="head"><b>New Collection</b><i>/</i>Festive Edit</div>
+<div class="loading" id="loading">Hanging the collection…</div>
+
+<div class="stage" id="stage">
+  <div class="rail" id="rail"></div>
+  <div class="track" id="track"></div>
+</div>
+
+<div class="foot">
+  <div class="now"><small id="nowIdx">&nbsp;</small><strong id="nowName">&nbsp;</strong><span id="nowPrice"></span></div>
+  <div class="hint"><b>Tradition Tailored to Perfection.</b><br><span class="long">Drag or scroll the rail · </span>tap a piece to see it<div class="bar"><i id="barI"></i></div></div>
+</div>
+
+<div class="veil" id="veil"></div>
+<div class="pdp" id="pdp"><div class="info" id="info"></div></div>
+<div class="ctl">
+  <button id="prevB" aria-label="Previous"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2c0f45" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button id="nextB" aria-label="Next"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2c0f45" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button id="closeB" aria-label="Close"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2c0f45" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<div class="toast" id="toast"></div>
+<div class="zoom" id="zoom"><img alt=""></div>
+
+<script>
+const STORE = 'https://web-production-5e88543a.up.railway.app';
+const $ = (id) => document.getElementById(id);
+const inr = (n) => '₹' + Number(n).toLocaleString('en-IN');
+const off = (p) => Math.round((1 - p.p / p.m) * 100);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stage = $('stage'), track = $('track'), rail = $('rail');
+let P = [], items = [], W, H, GH, PITCH, RAIL_Y, maxX = 0, minX = 0;
+
+// wire hanger: hook on the rail, shoulders spread to the garment's width
+function hangerSvg(sw){
+  const h = 30, half = sw / 2;
+  return `<svg class="hanger" width="${sw + 8}" height="${h + 6}" style="margin-left:${-(half + 4)}px;top:-14px" viewBox="${-half - 4} -14 ${sw + 8} ${h + 6}">
+    <path d="M0 4 V-1 a5 5 0 1 0 -5 -5" fill="none" stroke="#7d7884" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M0 4 L${-half} ${h - 14} Q${-half - 2} ${h - 11} ${-half + 4} ${h - 11} L${half - 4} ${h - 11} Q${half + 2} ${h - 11} ${half} ${h - 14} Z" fill="none" stroke="#8d8893" stroke-width="1.5" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+function build(){
+  track.innerHTML = '';
+  items = P.map((p, i) => {
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.style.zIndex = i % 2 ? 2 : 1;
+    el.innerHTML = `<div class="in"><img class="garm" alt="${p.n}" draggable="false"><span class="tg">${inr(p.p)}</span></div>`;
+    const img = el.querySelector('img');
+    img.onload = () => img.classList.add('ld');
+    img.src = p.cut;
+    track.appendChild(el);
+    return { el, p, a: (Math.random() - .5) * .2, v: 0, k: .010 + Math.random() * .006 };
+  });
+  layout();
+}
+
+function layout(){
+  W = innerWidth; H = innerHeight;
+  const mobile = W < 760;
+  RAIL_Y = mobile ? 150 : Math.max(150, Math.min(H * .24, 210));
+  GH = Math.max(220, Math.min(H - RAIL_Y - (mobile ? 150 : 140), mobile ? 430 : 470));
+  PITCH = GH * (mobile ? .52 : .40);
+  rail.style.top = RAIL_Y + 'px';
+  track.style.top = RAIL_Y + 'px';
+  $('head').style.top = (RAIL_Y - (mobile ? 46 : 58)) + 'px';
+  items.forEach((it, i) => {
+    const p = it.p, gw = GH * p.w / p.h, sw = Math.max(40, Math.min(gw * .9, gw * p.shoulder * .95));
+    it.el.style.left = (i * PITCH) + 'px';
+    const img = it.el.querySelector('.garm');
+    // hang the garment so its neckline sits under the hook
+    Object.assign(img.style, { height: GH + 'px', width: gw + 'px', left: (-gw * p.neck) + 'px', top: '12px' });
+    it.el.querySelector('.in').insertAdjacentHTML('afterbegin', '');
+    it.el.querySelector('.hanger')?.remove();
+    it.el.querySelector('.in').insertAdjacentHTML('afterbegin', hangerSvg(sw));
+    it.gw = gw;
+  });
+  minX = -W / 2 + (mobile ? 0 : PITCH);
+  maxX = Math.max(minX, (P.length - 1) * PITCH - W / 2 + (mobile ? 0 : PITCH * 2));
+  clampT();
+}
+
+let x = 0, tx = 0, vx = 0, lastV = 0;
+const clampT = () => { tx = Math.max(minX, Math.min(maxX, tx)); };
+
+let dragging = false, downX = 0, downTx = 0, moved = 0, lmx = 0, lmt = 0, fling = 0;
+stage.addEventListener('pointerdown', (e) => {
+  if (open >= 0) return;
+  dragging = true; moved = 0; downX = lmx = e.clientX; downTx = tx; lmt = performance.now(); fling = 0;
+  stage.classList.add('drag');
+});
+addEventListener('pointermove', (e) => {
+  if (!dragging) { hoverAt(e); return; }
+  const dx = e.clientX - downX; moved = Math.max(moved, Math.abs(dx));
+  tx = downTx - dx;
+  const now = performance.now(); fling = (lmx - e.clientX) / Math.max(1, now - lmt) * 16; lmx = e.clientX; lmt = now;
+});
+addEventListener('pointerup', (e) => {
+  if (!dragging) return;
+  dragging = false; stage.classList.remove('drag');
+  if (moved <= 6) { const i = pick(e.clientX, e.clientY); if (i >= 0) openItem(i); return; }
+  tx += fling * 14; clampT();
+});
+stage.addEventListener('wheel', (e) => {
+  if (open >= 0) return;
+  e.preventDefault();
+  tx += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * 1.1; clampT();
+}, { passive: false });
+stage.addEventListener('pointerleave', () => setHover(-1));
+
+// which garment is under the pointer: the nearest hanger whose garment covers the point
+function pick(cx, cy){
+  if (cy < RAIL_Y - 10 || cy > RAIL_Y + GH + 30) return -1;
+  const wx = cx + x;
+  let best = -1, bd = 1e9;
+  items.forEach((it, i) => {
+    const ax = i * PITCH, l = ax - it.gw * it.p.neck, r = l + it.gw;
+    if (wx < l || wx > r) return;
+    const d = Math.abs(wx - ax) - (i % 2 ? 6 : 0);
+    if (d < bd) { bd = d; best = i; }
+  });
+  return best;
+}
+let hov = -1;
+function setHover(i){
+  if (i === hov) return;
+  items[hov]?.el.classList.remove('hov');
+  hov = i;
+  stage.classList.toggle('has-hover', i >= 0);
+  if (i >= 0) { items[i].el.classList.add('hov'); if (!reduce) items[i].v += (Math.random() > .5 ? 1 : -1) * .01; showNow(i); }
+}
+function hoverAt(e){ if (open >= 0 || e.pointerType === 'touch') return; setHover(pick(e.clientX, e.clientY)); }
+
+function showNow(i){
+  const p = P[i];
+  $('nowIdx').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(P.length).padStart(2, '0');
+  $('nowName').textContent = p.n;
+  $('nowPrice').textContent = inr(p.p);
+}
+
+addEventListener('keydown', (e) => {
+  if (open >= 0) { if (e.key === 'Escape') closeItem(); if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); return; }
+  if (e.key === 'ArrowRight') { tx += PITCH * 2; clampT(); }
+  if (e.key === 'ArrowLeft') { tx -= PITCH * 2; clampT(); }
+});
+
+function tick(){
+  const prev = x;
+  x += (tx - x) * (dragging ? .35 : .08);
+  vx = x - prev; const acc = vx - lastV; lastV = vx;
+  track.style.transform = `translate3d(${-x}px,0,0)`;
+  if (!reduce) items.forEach((it) => {
+    it.v += -it.a * it.k - it.v * .05 - acc * .0026 - vx * .00016;
+    it.a = Math.max(-.4, Math.min(.4, it.a + it.v));
+    it.el.style.transform = `rotate(${it.a}rad)`;
+  });
+  if (hov < 0 && items.length) showNow(Math.max(0, Math.min(P.length - 1, Math.round((x + W / 2) / PITCH))));
+  const prog = maxX > minX ? (x - minX) / (maxX - minX) : 0;
+  $('barI').style.transform = `translateX(${Math.max(0, Math.min(1, prog)) * 400}%)`;
+  requestAnimationFrame(tick);
+}
+
+// product view
+let open = -1, fly = null, size = '';
+function rectFor(p){
+  const mobile = W < 760;
+  const maxH = mobile ? H * .5 - 70 : H - 170, maxW = mobile ? W - 60 : W * .5 - 80;
+  let h = maxH, w = h * p.w / p.h; if (w > maxW) { w = maxW; h = w * p.h / p.w; }
+  return mobile ? { left: (W - w) / 2, top: 70 + (maxH - h) / 2, width: w, height: h }
+                : { left: W * .27 - w / 2 + 20, top: (H - h) / 2 + 20, width: w, height: h };
+}
+const setRect = (el, r) => Object.assign(el.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+
+function fillInfo(p){
+  size = '';
+  const sizes = p.z?.length ? p.z : ['M', 'L', 'XL', 'XXL'];
+  $('info').innerHTML = `
+    <div class="sku">${p.sku}${p.c ? ' · ' + p.c.toUpperCase() : ''}</div>
+    <h2>${p.n}</h2>
+    <div class="meta">${[p.f && p.f + ' fabric', p.sl].filter(Boolean).join(' · ')}</div>
+    <div class="price"><b>${inr(p.p)}</b>${p.m > p.p ? `<s>${inr(p.m)}</s><em>${off(p)}% off</em>` : ''}</div>
+    <div class="lbl">Select size</div>
+    <div class="sizes">${sizes.map((s) => `<button data-s="${s}">${s}</button>`).join('')}</div>
+    <div class="err" id="err"></div>
+    <button class="add" id="addB">Add to bag</button>
+    <button class="model" id="modelB"><img src="${STORE + p.i}" alt=""><div><b>See it on the model</b>Tap to view the full photo</div></button>
+    <div style="margin-top:14px;font-size:12.5px"><a href="${STORE}/p/${p.s}" style="color:var(--pu)">View full details →</a></div>`;
+  $('info').querySelectorAll('.sizes button').forEach((b) => b.onclick = () => { size = b.dataset.s; $('info').querySelectorAll('.sizes button').forEach((x) => x.classList.toggle('on', x === b)); $('err').textContent = ''; });
+  $('addB').onclick = () => { if (!size) { $('err').textContent = 'Please select a size'; return; } $('bagN').textContent = +$('bagN').textContent + 1; toast(`${p.n} (${size}) added to bag`); };
+  $('modelB').onclick = () => { $('zoom').querySelector('img').src = STORE + p.i; $('zoom').classList.add('on'); };
+}
+$('zoom').onclick = () => $('zoom').classList.remove('on');
+
+function openItem(i){
+  open = i; setHover(-1);
+  const it = items[i], g = it.el.querySelector('.garm'), r = g.getBoundingClientRect();
+  fly = document.createElement('div'); fly.className = 'fly';
+  fly.innerHTML = `<img src="${it.p.cut}" alt="">`;
+  fly.style.transition = 'none'; setRect(fly, r);
+  document.body.appendChild(fly);
+  it.el.style.visibility = 'hidden';
+  fillInfo(it.p);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    fly.style.transition = ''; setRect(fly, rectFor(it.p));
+    $('veil').classList.add('on'); $('pdp').classList.add('on');
+  }));
+}
+function closeItem(){
+  if (open < 0) return;
+  const it = items[open];
+  it.el.style.visibility = '';
+  const r = it.el.querySelector('.garm').getBoundingClientRect();
+  it.el.style.visibility = 'hidden';
+  $('veil').classList.remove('on'); $('pdp').classList.remove('on');
+  setRect(fly, r);
+  const f = fly; fly = null;
+  setTimeout(() => { it.el.style.visibility = ''; f.remove(); it.v += .025; }, 650);
+  open = -1;
+}
+function step(d){
+  if (open < 0) return;
+  items[open].el.style.visibility = '';
+  open = (open + d + P.length) % P.length;
+  const it = items[open]; it.el.style.visibility = 'hidden';
+  tx = open * PITCH - W / 2; clampT();
+  const img = fly.querySelector('img');
+  img.style.transition = 'opacity .2s'; img.style.opacity = 0;
+  $('pdp').classList.remove('on');
+  setTimeout(() => { img.src = it.p.cut; img.onload = () => { img.style.opacity = 1; }; setRect(fly, rectFor(it.p)); fillInfo(it.p); $('pdp').classList.add('on'); }, 220);
+}
+$('closeB').onclick = closeItem; $('veil').onclick = closeItem;
+$('nextB').onclick = () => step(1); $('prevB').onclick = () => step(-1);
+
+let tt;
+function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+addEventListener('resize', () => { layout(); if (fly && open >= 0) setRect(fly, rectFor(items[open].p)); });
+
+fetch('products.json').then((r) => r.json()).then((list) => {
+  P = list;
+  $('loading').remove();
+  build();
+  tx = x = minX + PITCH;
+  items.forEach((it, i) => { it.v += .015 + (i % 5) * .002; });
+  requestAnimationFrame(tick);
+}).catch(() => { $('loading').textContent = 'Could not load the collection'; });
+</script>
+</body>
+</html>

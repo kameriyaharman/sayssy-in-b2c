@@ -1,6 +1,14 @@
 {
   "name": "sayssy-rail",
   "private": true,
-  "scripts": { "start": "serve -s . -l ${PORT:-3000}" },
-  "dependencies": { "serve": "^14.2.4" }
+  "type": "module",
+  "scripts": {
+    "build": "node prep.js",
+    "start": "serve -s public -l ${PORT:-3000}"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "3.7.1",
+    "serve": "^14.2.4",
+    "sharp": "^0.33.5"
+  }
 }
