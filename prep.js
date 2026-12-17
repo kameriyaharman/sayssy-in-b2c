@@ -52,11 +52,31 @@ async function cut(seg, p) {
   const { data, info } = await sharp(buf).rotate().resize({ height: 1000, withoutEnlargement: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height;
   const res = await seg(new RawImage(new Uint8ClampedArray(data), W, H, 3));
-  const full = new Uint8Array(W * H);
+  const full = new Uint8Array(W * H), face = new Uint8Array(W * H);
   for (const r of res) {
-    if (!KEEP.has(r.label)) continue;
-    const m = r.mask;
-    for (let y = 0; y < H; y++) { const my = Math.min(m.height - 1, (y * m.height / H) | 0); for (let x = 0; x < W; x++) { const mx = Math.min(m.width - 1, (x * m.width / W) | 0); if (m.data[my * m.width + mx] > 127) full[y * W + x] = 1; } }
+    const isKeep = KEEP.has(r.label), isFace = r.label === 'Face';
+    if (!isKeep && !isFace) continue;
+    const m = r.mask, dst = isKeep ? full : face;
+    for (let y = 0; y < H; y++) { const my = Math.min(m.height - 1, (y * m.height / H) | 0); for (let x = 0; x < W; x++) { const mx = Math.min(m.width - 1, (x * m.width / W) | 0); if (m.data[my * m.width + mx] > 127) dst[y * W + x] = 1; } }
+  }
+  // Collage photos show 2–3 poses that overlap. Give every clothes pixel to the face it most likely
+  // belongs to (closest, scaled by face size, and above it), then keep the full-length pose only.
+  {
+    const S2 = 4, w2 = Math.ceil(W / S2), h2 = Math.ceil(H / S2), fs = new Uint8Array(w2 * h2);
+    for (let y = 0; y < H; y += S2) for (let x = 0; x < W; x += S2) if (face[y * W + x]) fs[(y / S2) * w2 + x / S2] = 1;
+    const faces = components(fs, w2, h2).comps.filter((c) => c.n > 12).map((c) => ({ cx: (c.x0 + c.x1) / 2 * S2, cy: (c.y0 + c.y1) / 2 * S2, fw: (c.x1 - c.x0 + 1) * S2, fh: (c.y1 - c.y0 + 1) * S2, top: H, bot: 0, n: 0 }));
+    if (faces.length > 1) {
+      const owner = new Int16Array(W * H).fill(-1);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x; if (!full[i]) continue;
+        let best = -1, bd = 1e9;
+        faces.forEach((f, k) => { if (y < f.cy) return; const d = Math.abs(x - f.cx) / f.fw + Math.max(0, (y - f.cy) / f.fh) * 0.04; if (d < bd) { bd = d; best = k; } });
+        if (best >= 0) { owner[i] = best; const f = faces[best]; f.n++; if (y < f.top) f.top = y; if (y > f.bot) f.bot = y; }
+      }
+      const fit = (f) => (f.n > 2000 ? (f.bot - f.top) / f.fh : 0);
+      const pickF = faces.reduce((a, b, k) => (fit(b) > fit(faces[a]) ? k : a), 0);
+      if (fit(faces[pickF]) > 3) for (let i = 0; i < W * H; i++) if (full[i] && owner[i] !== pickF) full[i] = 0;
+    }
   }
   // pick the tallest, fullest figure (photos are often collages of 2–3 poses)
   const S = 4, w = Math.ceil(W / S), h = Math.ceil(H / S), small = new Uint8Array(w * h);
