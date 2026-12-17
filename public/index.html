@@ -182,8 +182,8 @@ function layout(){
   W = innerWidth; H = innerHeight;
   const mobile = W < 760;
   RAIL_Y = mobile ? 150 : Math.max(150, Math.min(H * .24, 210));
-  GH = Math.max(220, Math.min(H - RAIL_Y - (mobile ? 150 : 140), mobile ? 430 : 470));
-  PITCH = GH * (mobile ? .52 : .40);
+  GH = Math.max(220, Math.min(H - RAIL_Y - (mobile ? 150 : 150), mobile ? 420 : 400));
+  PITCH = GH * (mobile ? .55 : .48);
   rail.style.top = RAIL_Y + 'px';
   track.style.top = RAIL_Y + 'px';
   $('head').style.top = (RAIL_Y - (mobile ? 46 : 58)) + 'px';
@@ -193,7 +193,6 @@ function layout(){
     const img = it.el.querySelector('.garm');
     // hang the garment so its neckline sits under the hook
     Object.assign(img.style, { height: GH + 'px', width: gw + 'px', left: (-gw * p.neck) + 'px', top: '12px' });
-    it.el.querySelector('.in').insertAdjacentHTML('afterbegin', '');
     it.el.querySelector('.hanger')?.remove();
     it.el.querySelector('.in').insertAdjacentHTML('afterbegin', hangerSvg(sw));
     it.gw = gw;

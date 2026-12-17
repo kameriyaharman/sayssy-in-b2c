@@ -68,8 +68,10 @@ async function cut(seg, p) {
   const keep = new Set([main.id]);
   for (const c of comps) {
     if (c.id === main.id || c.n < 40) continue;
-    const ov = Math.min(c.x1, main.x1) - Math.max(c.x0, main.x0);
-    if (ov > 0.5 * (c.x1 - c.x0) && c.y0 >= main.y0 - 10) keep.add(c.id);
+    // only small loose bits of the same outfit (e.g. trousers split by a hand), never a second pose
+    const mw = main.x1 - main.x0, pad = mw * 0.12;
+    const inside = c.x0 >= main.x0 - pad && c.x1 <= main.x1 + pad && c.y0 >= main.y0 && c.y1 <= main.y1 + (main.y1 - main.y0) * 0.6;
+    if (inside && c.n < main.n * 0.35) keep.add(c.id);
   }
   let x0 = w, x1 = 0, y0 = h, y1 = 0;
   for (let k = 0; k < w * h; k++) if (lab[k] >= 0 && keep.has(lab[k])) { const x = k % w, y = (k / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
