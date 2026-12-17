@@ -49,7 +49,7 @@ function components(mask, w, h) {
 
 // Where the model's hands/arms covered the outfit the cut-out has holes. Close those gaps
 // (but not the neckline) and paint them with the surrounding fabric colour.
-function fillHoles(rgba, W, H, r, topY, botY) {
+function fillHoles(rgba, W, H, r, topY, botY, arm) {
   if (r < 3) return;
   const M = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) M[i] = rgba[i * 4 + 3] > 0 ? 1 : 0;
@@ -61,6 +61,7 @@ function fillHoles(rgba, W, H, r, topY, botY) {
   let todo = 0;
   for (let y = Math.max(0, topY); y < Math.min(H, botY); y++) for (let x = 0; x < W; x++) {
     const i = y * W + x; if (M[i]) continue;
+    if (!arm[i]) continue;
     const [s, n] = box(I2, x, y); if (s === n) { F[i] = 1; todo++; }
   }
   // any fully enclosed gap (not reachable from the outside) is a hole too, whatever its size
@@ -95,11 +96,11 @@ async function cut(seg, p) {
   const { data, info } = await sharp(buf).rotate().resize({ height: 1000, withoutEnlargement: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height;
   const res = await seg(new RawImage(new Uint8ClampedArray(data), W, H, 3));
-  const full = new Uint8Array(W * H), face = new Uint8Array(W * H);
+  const full = new Uint8Array(W * H), face = new Uint8Array(W * H), arm = new Uint8Array(W * H);
   for (const r of res) {
-    const isKeep = KEEP.has(r.label), isFace = r.label === 'Face';
-    if (!isKeep && !isFace) continue;
-    const m = r.mask, dst = isKeep ? full : face;
+    const isKeep = KEEP.has(r.label), isFace = r.label === 'Face', isArm = r.label === 'Left-arm' || r.label === 'Right-arm';
+    if (!isKeep && !isFace && !isArm) continue;
+    const m = r.mask, dst = isKeep ? full : isFace ? face : arm;
     for (let y = 0; y < H; y++) { const my = Math.min(m.height - 1, (y * m.height / H) | 0); for (let x = 0; x < W; x++) { const mx = Math.min(m.width - 1, (x * m.width / W) | 0); if (m.data[my * m.width + mx] > 127) dst[y * W + x] = 1; } }
   }
   // Collage photos show 2–3 poses that overlap. Give every clothes pixel to the face it most likely
@@ -145,7 +146,7 @@ async function cut(seg, p) {
     rgba[i * 4 + 3] = full[i] && sl >= 0 && keep.has(sl) ? 255 : 0;
   }
   // side notches (hand on hip) only in the upper body; the gap between the legs must stay open
-  fillHoles(rgba, W, H, Math.round((y1 - y0) * S * 0.06), y0 * S + Math.round((y1 - y0) * S * 0.12), y0 * S + Math.round((y1 - y0) * S * 0.58));
+  fillHoles(rgba, W, H, Math.round((y1 - y0) * S * 0.06), y0 * S + Math.round((y1 - y0) * S * 0.12), y0 * S + Math.round((y1 - y0) * S * 0.62), arm);
   const L = Math.max(0, x0 * S - 4), T = Math.max(0, y0 * S - 4), R = Math.min(W, (x1 + 1) * S + 4), B = Math.min(H, (y1 + 1) * S + 4);
   // soften the cut edge slightly
   const alpha = await sharp(rgba, { raw: { width: W, height: H, channels: 4 } }).extractChannel(3).blur(0.8).raw().toBuffer();
