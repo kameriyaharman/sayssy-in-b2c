@@ -197,8 +197,9 @@ function layout(){
     it.el.querySelector('.in').insertAdjacentHTML('afterbegin', hangerSvg(sw));
     it.gw = gw;
   });
-  minX = -W / 2 + (mobile ? 0 : PITCH);
-  maxX = Math.max(minX, (P.length - 1) * PITCH - W / 2 + (mobile ? 0 : PITCH * 2));
+  const edge = mobile ? W / 2 : PITCH * 1.3;
+  minX = -edge;
+  maxX = Math.max(minX, (P.length - 1) * PITCH - W + edge);
   clampT();
 }
 
@@ -361,7 +362,7 @@ fetch('products.json').then((r) => r.json()).then((list) => {
   P = list;
   $('loading').remove();
   build();
-  tx = x = minX + PITCH;
+  tx = x = minX;
   items.forEach((it, i) => { it.v += .015 + (i % 5) * .002; });
   requestAnimationFrame(tick);
 }).catch(() => { $('loading').textContent = 'Could not load the collection'; });
