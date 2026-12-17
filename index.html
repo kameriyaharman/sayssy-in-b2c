@@ -206,7 +206,7 @@ function clampTarget(){ tx = Math.max(-minPad, Math.min(maxX - minPad + 0, tx));
 
 let dragging = false, downX = 0, downTx = 0, moved = 0, lastMoveX = 0, lastMoveT = 0, fling = 0;
 stage.addEventListener('pointerdown', (e) => {
-  if (open) return;
+  if (open >= 0) return;
   dragging = true; moved = 0; downX = lastMoveX = e.clientX; downTx = tx; lastMoveT = performance.now(); fling = 0;
   stage.classList.add('drag');
 });
@@ -231,13 +231,13 @@ addEventListener('pointerup', (e) => {
   tx += fling * 14; clampTarget();
 });
 stage.addEventListener('wheel', (e) => {
-  if (open) return;
+  if (open >= 0) return;
   e.preventDefault();
   tx += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * 1.1;
   clampTarget();
 }, { passive: false });
 addEventListener('keydown', (e) => {
-  if (open) {
+  if (open >= 0) {
     if (e.key === 'Escape') closeItem();
     if (e.key === 'ArrowRight') step(1);
     if (e.key === 'ArrowLeft') step(-1);
