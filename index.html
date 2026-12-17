@@ -185,7 +185,7 @@ function layout(){
   W = innerWidth; H = innerHeight;
   const mobile = W < 760;
   const avail = H - (mobile ? 300 : 320);
-  CW = Math.max(128, Math.min(mobile ? 170 : 250, avail * .66));
+  CW = Math.max(128, Math.min(mobile ? Math.min(W * .66, 250) : 250, avail * .66));
   GAP = mobile ? 22 : 38;
   ROD_Y = Math.max(mobile ? 170 : 200, Math.min(H * .3, 250));
   rod.style.top = ROD_Y + 'px';
