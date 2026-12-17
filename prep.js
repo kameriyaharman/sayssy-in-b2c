@@ -47,6 +47,49 @@ function components(mask, w, h) {
   return { lab, comps };
 }
 
+// Where the model's hands/arms covered the outfit the cut-out has holes. Close those gaps
+// (but not the neckline) and paint them with the surrounding fabric colour.
+function fillHoles(rgba, W, H, r, topY, botY) {
+  if (r < 3) return;
+  const M = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) M[i] = rgba[i * 4 + 3] > 0 ? 1 : 0;
+  const integ = (a) => { const I = new Int32Array((W + 1) * (H + 1)); for (let y = 0; y < H; y++) { let row = 0; for (let x = 0; x < W; x++) { row += a[y * W + x]; I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1] + row; } } return I; };
+  const box = (I, x, y) => { const a = Math.max(0, x - r), b = Math.max(0, y - r), c = Math.min(W, x + r + 1), d = Math.min(H, y + r + 1); return [I[d * (W + 1) + c] - I[b * (W + 1) + c] - I[d * (W + 1) + a] + I[b * (W + 1) + a], (c - a) * (d - b)]; };
+  const I1 = integ(M), D = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) D[y * W + x] = box(I1, x, y)[0] > 0 ? 1 : 0;
+  const I2 = integ(D), F = new Uint8Array(W * H);
+  let todo = 0;
+  for (let y = Math.max(0, topY); y < Math.min(H, botY); y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; if (M[i]) continue;
+    const [s, n] = box(I2, x, y); if (s === n) { F[i] = 1; todo++; }
+  }
+  // any fully enclosed gap (not reachable from the outside) is a hole too, whatever its size
+  const out = new Uint8Array(W * H), st = [];
+  for (let x = 0; x < W; x++) { st.push(x, (H - 1) * W + x); }
+  for (let y = 0; y < H; y++) { st.push(y * W, y * W + W - 1); }
+  while (st.length) { const i = st.pop(); if (out[i] || M[i]) continue; out[i] = 1; const x = i % W; if (x > 0) st.push(i - 1); if (x < W - 1) st.push(i + 1); if (i >= W) st.push(i - W); if (i < W * (H - 1)) st.push(i + W); }
+  for (let i = topY * W; i < W * H; i++) if (!M[i] && !out[i] && !F[i]) { F[i] = 1; todo++; }
+  const known = M;
+  let guard = 0;
+  while (todo > 0 && guard++ < 400) {
+    const layer = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x; if (!F[i]) continue;
+      if (known[i - 1] || known[i + 1] || known[i - W] || known[i + W]) layer.push(i);
+    }
+    if (!layer.length) break;
+    const cols = layer.map((i) => {
+      const x = i % W, y = (i / W) | 0; let R = 0, G = 0, B = 0, n = 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        const j = yy * W + xx; if (!known[j]) continue; R += rgba[j * 4]; G += rgba[j * 4 + 1]; B += rgba[j * 4 + 2]; n++;
+      }
+      return [R / n, G / n, B / n];
+    });
+    layer.forEach((i, k) => { const [R, G, B] = cols[k]; const t = (Math.random() - 0.5) * 6; rgba[i * 4] = R + t; rgba[i * 4 + 1] = G + t; rgba[i * 4 + 2] = B + t; rgba[i * 4 + 3] = 255; known[i] = 1; F[i] = 0; todo--; });
+  }
+}
+
 async function cut(seg, p) {
   const buf = Buffer.from(await (await fetch(STORE + p.i)).arrayBuffer());
   const { data, info } = await sharp(buf).rotate().resize({ height: 1000, withoutEnlargement: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -101,6 +144,8 @@ async function cut(seg, p) {
     rgba[i * 4] = data[i * 3]; rgba[i * 4 + 1] = data[i * 3 + 1]; rgba[i * 4 + 2] = data[i * 3 + 2];
     rgba[i * 4 + 3] = full[i] && sl >= 0 && keep.has(sl) ? 255 : 0;
   }
+  // side notches (hand on hip) only in the upper body; the gap between the legs must stay open
+  fillHoles(rgba, W, H, Math.round((y1 - y0) * S * 0.06), y0 * S + Math.round((y1 - y0) * S * 0.12), y0 * S + Math.round((y1 - y0) * S * 0.58));
   const L = Math.max(0, x0 * S - 4), T = Math.max(0, y0 * S - 4), R = Math.min(W, (x1 + 1) * S + 4), B = Math.min(H, (y1 + 1) * S + 4);
   // soften the cut edge slightly
   const alpha = await sharp(rgba, { raw: { width: W, height: H, channels: 4 } }).extractChannel(3).blur(0.8).raw().toBuffer();
