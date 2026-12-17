@@ -70,7 +70,16 @@ function fillHoles(rgba, W, H, r, topY, botY, arm) {
   for (let y = 0; y < H; y++) { st.push(y * W, y * W + W - 1); }
   while (st.length) { const i = st.pop(); if (out[i] || M[i]) continue; out[i] = 1; const x = i % W; if (x > 0) st.push(i - 1); if (x < W - 1) st.push(i + 1); if (i >= W) st.push(i - W); if (i < W * (H - 1)) st.push(i + W); }
   for (let i = topY * W; i < W * H; i++) if (!M[i] && !out[i] && !F[i]) { F[i] = 1; todo++; }
+  // the cut edge next to a hand carries some skin colour: widen the area to repaint by a few
+  // pixels so the fill only borrows colour from real fabric
+  const e = Math.max(4, Math.round(r * 0.25));
+  const IF = integ(F);
   const known = M;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; if (!M[i]) continue;
+    const a = Math.max(0, x - e), b = Math.max(0, y - e), c = Math.min(W, x + e + 1), d = Math.min(H, y + e + 1);
+    if (IF[d * (W + 1) + c] - IF[b * (W + 1) + c] - IF[d * (W + 1) + a] + IF[b * (W + 1) + a] > 0) { F[i] = 2; known[i] = 0; todo++; }
+  }
   let guard = 0;
   while (todo > 0 && guard++ < 400) {
     const layer = [];
